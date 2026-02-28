@@ -1,0 +1,200 @@
+{
+  "projectType": "saas",
+  "projectName": "Dokploy",
+  "projectDescription": "Open source, self-hostable Platform as a Service (PaaS) for deploying and managing applications and databases",
+  "theme": "aspen",
+  "primaryColor": "#2563eb",
+  "lightColor": "#3b82f6",
+  "darkColor": "#1e40af",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart",
+              "core-concepts"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/applications",
+              "deployment/docker-compose",
+              "deployment/preview-deployments",
+              "deployment/rollbacks",
+              "deployment/environment-variables"
+            ]
+          },
+          {
+            "group": "Databases",
+            "pages": [
+              "databases/overview",
+              "databases/postgresql",
+              "databases/mysql",
+              "databases/mariadb",
+              "databases/mongodb",
+              "databases/redis",
+              "databases/backups"
+            ]
+          },
+          {
+            "group": "Infrastructure",
+            "pages": [
+              "infrastructure/docker-management",
+              "infrastructure/multi-server",
+              "infrastructure/docker-swarm",
+              "infrastructure/traefik",
+              "infrastructure/monitoring"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/domains-ssl",
+              "advanced/redirects",
+              "advanced/templates",
+              "advanced/volumes-mounts",
+              "advanced/notifications",
+              "advanced/scheduling"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Integrations",
+        "groups": [
+          {
+            "group": "Git Providers",
+            "pages": [
+              "integrations/git-providers/overview",
+              "integrations/git-providers/github",
+              "integrations/git-providers/gitlab",
+              "integrations/git-providers/gitea",
+              "integrations/git-providers/bitbucket"
+            ]
+          },
+          {
+            "group": "Notifications",
+            "pages": [
+              "integrations/notifications/overview",
+              "integrations/notifications/slack",
+              "integrations/notifications/discord",
+              "integrations/notifications/telegram",
+              "integrations/notifications/email"
+            ]
+          },
+          {
+            "group": "Authentication",
+            "pages": [
+              "integrations/authentication/sso",
+              "integrations/authentication/2fa"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/introduction",
+              "api-reference/authentication"
+            ]
+          },
+          {
+            "group": "Applications",
+            "pages": [
+              "api-reference/applications/overview",
+              "api-reference/applications/create",
+              "api-reference/applications/deploy",
+              "api-reference/applications/manage"
+            ]
+          },
+          {
+            "group": "Databases",
+            "pages": [
+              "api-reference/databases/postgresql",
+              "api-reference/databases/mysql",
+              "api-reference/databases/mongodb",
+              "api-reference/databases/redis",
+              "api-reference/databases/mariadb"
+            ]
+          },
+          {
+            "group": "Projects & Deployments",
+            "pages": [
+              "api-reference/projects/overview",
+              "api-reference/deployments/overview",
+              "api-reference/deployments/preview"
+            ]
+          },
+          {
+            "group": "Infrastructure",
+            "pages": [
+              "api-reference/infrastructure/docker",
+              "api-reference/infrastructure/servers",
+              "api-reference/infrastructure/swarm",
+              "api-reference/infrastructure/certificates"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "api-reference/configuration/domains",
+              "api-reference/configuration/environment",
+              "api-reference/configuration/redirects",
+              "api-reference/configuration/volumes"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Deploy applications in any language (Node.js, Python, Go, PHP, Ruby, etc.)",
+    "Managed databases with automated backups (PostgreSQL, MySQL, MongoDB, MariaDB, Redis)",
+    "Native Docker Compose support for complex applications",
+    "Multi-server deployment with Docker Swarm clustering",
+    "One-click templates for popular open-source applications",
+    "Automatic SSL certificates and Traefik integration",
+    "Real-time monitoring of CPU, memory, storage, and network",
+    "Preview deployments and rollback capabilities",
+    "Git provider integration (GitHub, GitLab, Gitea, Bitbucket)",
+    "Multi-channel notifications (Slack, Discord, Telegram, Email)",
+    "Complete REST API with OpenAPI specification",
+    "Self-hosted on your own VPS infrastructure"
+  ],
+  "publicApiSurface": [
+    "POST /api/application.create - Create new application",
+    "POST /api/application.deploy - Deploy application",
+    "GET /api/application.one - Get application details",
+    "POST /api/postgres.create - Create PostgreSQL database",
+    "POST /api/mysql.create - Create MySQL database",
+    "POST /api/mongo.create - Create MongoDB database",
+    "POST /api/redis.create - Create Redis database",
+    "POST /api/mariadb.create - Create MariaDB database",
+    "POST /api/backup.create - Create database backup",
+    "POST /api/compose.create - Create Docker Compose project",
+    "POST /api/deployment.create - Create deployment",
+    "GET /api/deployment.all - List all deployments",
+    "POST /api/domain.create - Add domain",
+    "POST /api/certificate.create - Create SSL certificate",
+    "GET /api/docker.getContainers - List Docker containers",
+    "POST /api/server.create - Add remote server",
+    "POST /api/swarm.init - Initialize Docker Swarm",
+    "POST /api/notification.create - Create notification channel",
+    "POST /api/github.setup - Configure GitHub integration",
+    "POST /api/gitlab.setup - Configure GitLab integration",
+    "POST /api/project.create - Create project",
+    "GET /api/admin.getStatus - Get system status",
+    "POST /api/environment.create - Add environment variable",
+    "POST /api/redirects.create - Create redirect rule",
+    "POST /api/mount.create - Create volume mount"
+  ]
+}
