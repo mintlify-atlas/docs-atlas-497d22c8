@@ -1,0 +1,311 @@
+---
+title: Docker Swarm
+description: API endpoints for managing Docker Swarm clusters and orchestrating distributed applications
+---
+
+The Swarm API provides endpoints to manage Docker Swarm clusters, inspect nodes, and retrieve service information.
+
+## Get Swarm Nodes
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/swarm.getNodes?serverId=server_123" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/swarm.getNodes?serverId=server_123',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const nodes = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://your-dokploy-instance.com/api/swarm.getNodes',
+    params={'serverId': 'server_123'},
+    headers={'Authorization': 'Bearer YOUR_API_KEY'}
+)
+nodes = response.json()
+```
+</CodeGroup>
+
+Retrieve all nodes in the Docker Swarm cluster.
+
+### Query Parameters
+
+<ParamField query="serverId" type="string" optional>
+  The ID of the server to query. If not provided, queries the local server's swarm.
+</ParamField>
+
+### Response
+
+Returns an array of swarm node objects with detailed information including:
+- Node ID and hostname
+- Role (manager or worker)
+- Availability status
+- Node state and version
+- Resource information (CPU, memory)
+- Labels and platform details
+
+<Expandable title="Example Response">
+```json
+[
+  {
+    "ID": "node_abc123",
+    "Version": {
+      "Index": 42
+    },
+    "CreatedAt": "2024-01-15T10:30:00.000Z",
+    "UpdatedAt": "2024-01-15T12:00:00.000Z",
+    "Spec": {
+      "Name": "manager-1",
+      "Role": "manager",
+      "Availability": "active"
+    },
+    "Description": {
+      "Hostname": "manager-1",
+      "Platform": {
+        "Architecture": "x86_64",
+        "OS": "linux"
+      },
+      "Resources": {
+        "NanoCPUs": 4000000000,
+        "MemoryBytes": 8589934592
+      }
+    },
+    "Status": {
+      "State": "ready",
+      "Addr": "192.168.1.10"
+    },
+    "ManagerStatus": {
+      "Leader": true,
+      "Reachability": "reachable",
+      "Addr": "192.168.1.10:2377"
+    }
+  }
+]
+```
+</Expandable>
+
+---
+
+## Get Node Information
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/swarm.getNodeInfo?nodeId=node_abc123&serverId=server_123" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/swarm.getNodeInfo?nodeId=node_abc123&serverId=server_123',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const nodeInfo = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://your-dokploy-instance.com/api/swarm.getNodeInfo',
+    params={
+        'nodeId': 'node_abc123',
+        'serverId': 'server_123'
+    },
+    headers={'Authorization': 'Bearer YOUR_API_KEY'}
+)
+node_info = response.json()
+```
+</CodeGroup>
+
+Get detailed information about a specific swarm node.
+
+### Query Parameters
+
+<ParamField query="nodeId" type="string" required>
+  The ID of the swarm node to retrieve information for.
+</ParamField>
+
+<ParamField query="serverId" type="string" optional>
+  The ID of the server where the swarm is running.
+</ParamField>
+
+### Response
+
+Returns detailed node information including:
+- Full node specification
+- Current status and state
+- Manager status (if applicable)
+- Resource allocation
+- Platform and engine details
+- Labels and constraints
+
+---
+
+## Get Node Applications
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/swarm.getNodeApps?serverId=server_123" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/swarm.getNodeApps?serverId=server_123',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const apps = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://your-dokploy-instance.com/api/swarm.getNodeApps',
+    params={'serverId': 'server_123'},
+    headers={'Authorization': 'Bearer YOUR_API_KEY'}
+)
+apps = response.json()
+```
+</CodeGroup>
+
+Retrieve all applications deployed across swarm nodes.
+
+### Query Parameters
+
+<ParamField query="serverId" type="string" optional>
+  The ID of the server to query.
+</ParamField>
+
+### Response
+
+Returns information about applications (services and stacks) running in the swarm cluster, including:
+- Service names and IDs
+- Replica counts and status
+- Node placement
+- Network configuration
+- Resource allocation
+
+---
+
+## Understanding Docker Swarm in Dokploy
+
+Docker Swarm mode enables you to create and manage a cluster of Docker nodes, providing:
+
+### High Availability
+- Multiple manager nodes for fault tolerance
+- Automatic leader election
+- Service health monitoring and automatic recovery
+
+### Load Balancing
+- Built-in ingress load balancing
+- Service discovery across the cluster
+- Automatic request routing
+
+### Scaling
+- Easy horizontal scaling of services
+- Rolling updates with zero downtime
+- Resource constraints and reservations
+
+### Security
+- Mutual TLS authentication between nodes
+- Encrypted control plane communication
+- Secret management for sensitive data
+
+### Node Roles
+
+**Manager Nodes**
+- Orchestrate and manage the cluster
+- Maintain cluster state
+- Schedule services
+- Should have odd number (3, 5, 7) for quorum
+
+**Worker Nodes**
+- Execute container workloads
+- Receive tasks from managers
+- Report status back to managers
+
+---
+
+## Common Swarm Operations
+
+### Checking Cluster Health
+
+1. **List all nodes** to verify cluster membership
+2. **Check node info** for each manager to ensure reachability
+3. **Review applications** to confirm services are running
+
+### Service Distribution
+
+Swarm automatically distributes service replicas across available nodes based on:
+- Node availability and state
+- Resource requirements
+- Placement constraints
+- Spread preferences
+
+### Best Practices
+
+<Tip>
+  **High Availability Setup**
+  
+  For production environments:
+  - Use at least 3 manager nodes (distributed across availability zones)
+  - Separate manager and worker roles for better resource utilization
+  - Configure health checks for all services
+  - Use resource limits to prevent resource exhaustion
+</Tip>
+
+<Warning>
+  **Manager Node Quorum**
+  
+  Losing quorum (more than half of managers down) prevents cluster management operations. Always maintain an odd number of managers and ensure they're distributed for fault tolerance.
+</Warning>
+
+---
+
+## Error Handling
+
+### Common Error Responses
+
+**Node Not Found**
+```json
+{
+  "error": "Node not found",
+  "message": "The specified node ID does not exist in the swarm"
+}
+```
+
+**Swarm Not Initialized**
+```json
+{
+  "error": "Swarm not available",
+  "message": "This node is not part of a swarm. Initialize or join a swarm first."
+}
+```
+
+**Unauthorized Access**
+```json
+{
+  "error": "Unauthorized",
+  "message": "You don't have permission to access this server's swarm"
+}
+```

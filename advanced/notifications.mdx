@@ -1,0 +1,570 @@
+---
+title: 'Notification Channels'
+description: 'Configure alerts and notifications for deployments, backups, and system events'
+---
+
+## Overview
+
+Dokploy supports multiple notification channels to keep you informed about deployments, errors, backups, and system events. Configure channels once and select which events trigger notifications.
+
+## Supported Channels
+
+Dokploy integrates with 11 notification providers:
+
+<CardGroup cols={3}>
+  <Card title="Slack" icon="slack">
+    Send notifications to Slack channels via webhooks.
+  </Card>
+  <Card title="Discord" icon="discord">
+    Post alerts to Discord channels.
+  </Card>
+  <Card title="Telegram" icon="telegram">
+    Receive notifications in Telegram chats.
+  </Card>
+  <Card title="Email (SMTP)" icon="envelope">
+    Custom SMTP server notifications.
+  </Card>
+  <Card title="Resend" icon="paper-plane">
+    Email via Resend API.
+  </Card>
+  <Card title="Microsoft Teams" icon="microsoft">
+    Teams channel notifications.
+  </Card>
+  <Card title="Gotify" icon="bell">
+    Self-hosted notification service.
+  </Card>
+  <Card title="Ntfy" icon="message">
+    Simple notification service.
+  </Card>
+  <Card title="Pushover" icon="mobile">
+    Mobile push notifications.
+  </Card>
+  <Card title="Lark" icon="comment">
+    Lark/Feishu integration.
+  </Card>
+  <Card title="Custom Webhook" icon="webhook">
+    POST to any HTTP endpoint.
+  </Card>
+</CardGroup>
+
+## Notification Events
+
+Each channel can be configured to trigger on specific events:
+
+| Event | Description |
+|-------|-------------|
+| **App Deploy** | Application deployment succeeded |
+| **App Build Error** | Build or deployment failed |
+| **Database Backup** | Database backup completed or failed |
+| **Volume Backup** | Volume backup completed or failed |
+| **Dokploy Restart** | Dokploy service restarted |
+| **Docker Cleanup** | Docker system cleanup executed |
+| **Server Threshold** | CPU or memory threshold exceeded |
+
+## Setting Up Notifications
+
+<Steps>
+  <Step title="Access notification settings">
+    Navigate to **Settings** → **Notifications** in the Dokploy dashboard.
+  </Step>
+  
+  <Step title="Add notification channel">
+    Click **Add Notification** and select your preferred provider.
+  </Step>
+  
+  <Step title="Configure provider">
+    Enter required credentials and settings for the provider.
+  </Step>
+  
+  <Step title="Select events">
+    Choose which events should trigger notifications.
+  </Step>
+  
+  <Step title="Test connection">
+    Click **Test** to verify the configuration works.
+  </Step>
+</Steps>
+
+## Channel Configuration
+
+<Tabs>
+  <Tab title="Slack">
+    ### Slack Setup
+    
+    1. Create a Slack webhook URL in your workspace
+    2. Configure in Dokploy:
+    
+    ```typescript
+    {
+      name: "Production Alerts",
+      notificationType: "slack",
+      webhookUrl: "https://hooks.slack.com/services/T00/B00/XXX",
+      channel: "#deployments",
+      appDeploy: true,
+      appBuildError: true,
+      databaseBackup: true,
+      volumeBackup: false,
+      dokployRestart: true,
+      dockerCleanup: false,
+      serverThreshold: true
+    }
+    ```
+    
+    **Webhook URL**: Required
+    
+    **Channel**: Optional (overrides webhook default)
+  </Tab>
+  
+  <Tab title="Discord">
+    ### Discord Setup
+    
+    1. Create a webhook in Discord channel settings
+    2. Configure in Dokploy:
+    
+    ```typescript
+    {
+      name: "Dev Notifications",
+      notificationType: "discord",
+      webhookUrl: "https://discord.com/api/webhooks/123/abc",
+      decoration: true, // Adds formatting
+      appDeploy: true,
+      appBuildError: true
+    }
+    ```
+    
+    **Decoration**: Adds `>` prefix for quote formatting
+  </Tab>
+  
+  <Tab title="Telegram">
+    ### Telegram Setup
+    
+    1. Create a bot with [@BotFather](https://t.me/botfather)
+    2. Get your chat ID
+    3. Configure in Dokploy:
+    
+    ```typescript
+    {
+      name: "Telegram Alerts",
+      notificationType: "telegram",
+      botToken: "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11",
+      chatId: "-1001234567890",
+      messageThreadId: "123", // Optional for topics
+      appDeploy: true,
+      appBuildError: true
+    }
+    ```
+    
+    **Message Thread ID**: For Telegram topics/forums
+  </Tab>
+  
+  <Tab title="Email">
+    ### SMTP Email Setup
+    
+    ```typescript
+    {
+      name: "Email Notifications",
+      notificationType: "email",
+      smtpServer: "smtp.gmail.com",
+      smtpPort: 587,
+      username: "notifications@example.com",
+      password: "app-specific-password",
+      fromAddress: "notifications@example.com",
+      toAddresses: [
+        "admin@example.com",
+        "ops@example.com"
+      ],
+      appDeploy: false,
+      appBuildError: true,
+      databaseBackup: true
+    }
+    ```
+    
+    **Supported SMTP providers**: Gmail, Outlook, SendGrid, custom
+  </Tab>
+  
+  <Tab title="Resend">
+    ### Resend Email Setup
+    
+    ```typescript
+    {
+      name: "Resend Alerts",
+      notificationType: "resend",
+      apiKey: "re_123456789",
+      fromAddress: "alerts@yourdomain.com",
+      toAddresses: [
+        "team@example.com"
+      ],
+      appDeploy: true,
+      appBuildError: true
+    }
+    ```
+    
+    <Note>
+      Requires verified domain in Resend.
+    </Note>
+  </Tab>
+  
+  <Tab title="Teams">
+    ### Microsoft Teams Setup
+    
+    1. Add Incoming Webhook connector to Teams channel
+    2. Configure in Dokploy:
+    
+    ```typescript
+    {
+      name: "Teams Notifications",
+      notificationType: "teams",
+      webhookUrl: "https://outlook.office.com/webhook/...",
+      appDeploy: true,
+      appBuildError: true
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Self-Hosted Notification Services
+
+<AccordionGroup>
+  <Accordion title="Gotify">
+    Self-hosted notification server with Android/iOS apps.
+    
+    ```typescript
+    {
+      name: "Gotify Notifications",
+      notificationType: "gotify",
+      serverUrl: "https://gotify.example.com",
+      appToken: "AaBbCcDd123456",
+      priority: 5, // 0-10, default 5
+      decoration: false,
+      appDeploy: true,
+      appBuildError: true
+    }
+    ```
+    
+    **Priority Levels**:
+    - 0: Very low
+    - 5: Normal (default)
+    - 10: Critical
+  </Accordion>
+  
+  <Accordion title="Ntfy">
+    Simple pub-sub notification service.
+    
+    ```typescript
+    {
+      name: "Ntfy Alerts",
+      notificationType: "ntfy",
+      serverUrl: "https://ntfy.sh", // or self-hosted
+      topic: "dokploy-alerts",
+      accessToken: "tk_abc123", // Optional for private topics
+      priority: 3, // 1-5, default 3
+      appDeploy: true,
+      appBuildError: true
+    }
+    ```
+    
+    **Priority Levels**:
+    - 1: Min
+    - 3: Default (default)
+    - 5: Max (bypasses Do Not Disturb)
+  </Accordion>
+  
+  <Accordion title="Pushover">
+    Push notifications to iOS, Android, and desktop.
+    
+    ```typescript
+    {
+      name: "Pushover Alerts",
+      notificationType: "pushover",
+      userKey: "user-key-from-pushover",
+      apiToken: "app-token-from-pushover",
+      priority: 0, // -2 to 2
+      retry: 60, // Required if priority=2
+      expire: 3600, // Required if priority=2
+      appDeploy: true,
+      appBuildError: true
+    }
+    ```
+    
+    **Priority Levels**:
+    - -2: No notification
+    - -1: Silent
+    - 0: Normal (default)
+    - 1: High priority
+    - 2: Emergency (requires acknowledgment)
+  </Accordion>
+</AccordionGroup>
+
+## Custom Webhooks
+
+Send notifications to any HTTP endpoint:
+
+```typescript
+{
+  name: "Custom Integration",
+  notificationType: "custom",
+  endpoint: "https://your-api.com/webhooks/dokploy",
+  headers: {
+    "Authorization": "Bearer your-token",
+    "Content-Type": "application/json",
+    "X-Custom-Header": "value"
+  },
+  appDeploy: true,
+  appBuildError: true
+}
+```
+
+### Webhook Payload
+
+Dokploy sends POST requests with this structure:
+
+```json
+{
+  "title": "Deployment Success",
+  "message": "Application 'my-app' deployed successfully",
+  "timestamp": "2026-02-28T10:30:00.000Z",
+  "event": "appDeploy",
+  "metadata": {
+    "applicationId": "app-123",
+    "deploymentId": "deploy-456",
+    "status": "success"
+  }
+}
+```
+
+<Note>
+  Custom webhooks must respond with 2xx status code within 10 seconds.
+</Note>
+
+## Enterprise Integrations
+
+<Tabs>
+  <Tab title="Lark/Feishu">
+    Chinese enterprise communication platform.
+    
+    ```typescript
+    {
+      name: "Lark Notifications",
+      notificationType: "lark",
+      webhookUrl: "https://open.feishu.cn/open-apis/bot/v2/hook/...",
+      appDeploy: true,
+      appBuildError: true
+    }
+    ```
+  </Tab>
+  
+  <Tab title="PagerDuty">
+    Use custom webhook to integrate with PagerDuty:
+    
+    ```typescript
+    {
+      name: "PagerDuty Integration",
+      notificationType: "custom",
+      endpoint: "https://events.pagerduty.com/v2/enqueue",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Token token=your-integration-key"
+      },
+      appBuildError: true, // Only alert on errors
+      serverThreshold: true
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Server Threshold Alerts
+
+Monitor server resource usage and receive alerts when thresholds are exceeded:
+
+```typescript
+{
+  name: "Resource Monitoring",
+  notificationType: "slack",
+  webhookUrl: "https://hooks.slack.com/services/...",
+  serverThreshold: true,
+  // Other events disabled
+  appDeploy: false,
+  appBuildError: false
+}
+```
+
+### Threshold Configuration
+
+Configure in **Settings** → **Monitoring**:
+
+- **CPU Threshold**: Percentage (e.g., 80%)
+- **Memory Threshold**: Percentage (e.g., 85%)
+- **Check Interval**: How often to check (default: 5 minutes)
+
+### Alert Payload
+
+```json
+{
+  "ServerType": "Dokploy" | "Remote",
+  "Type": "CPU" | "Memory",
+  "Value": 85.5,
+  "Threshold": 80,
+  "Message": "CPU usage exceeded threshold",
+  "Timestamp": "2026-02-28T10:30:00.000Z",
+  "ServerName": "production-server"
+}
+```
+
+## Testing Notifications
+
+Test each notification channel before saving:
+
+<Steps>
+  <Step title="Configure channel">
+    Enter all required settings for the provider.
+  </Step>
+  
+  <Step title="Click Test Connection">
+    Sends a test message: "Hi, From Dokploy 👋"
+  </Step>
+  
+  <Step title="Verify receipt">
+    Check that the test message arrived in your channel.
+  </Step>
+  
+  <Step title="Save configuration">
+    If test succeeds, save the notification channel.
+  </Step>
+</Steps>
+
+<Warning>
+  Test notifications may appear differently than actual alerts. Verify formatting with a real event after setup.
+</Warning>
+
+## Managing Multiple Channels
+
+You can configure multiple notification channels for different purposes:
+
+```typescript
+// Critical alerts to PagerDuty
+{
+  name: "Critical - PagerDuty",
+  appBuildError: true,
+  serverThreshold: true
+}
+
+// All events to Slack
+{
+  name: "All Events - Slack",
+  appDeploy: true,
+  appBuildError: true,
+  databaseBackup: true,
+  volumeBackup: true,
+  dokployRestart: true,
+  dockerCleanup: true
+}
+
+// Daily summaries via Email
+{
+  name: "Daily Summary - Email",
+  databaseBackup: true,
+  volumeBackup: true,
+  dockerCleanup: true
+}
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Separate Critical Alerts" icon="triangle-exclamation">
+    Use different channels for critical errors vs informational events.
+  </Card>
+  
+  <Card title="Test Before Production" icon="flask">
+    Always test notification channels before relying on them for critical alerts.
+  </Card>
+  
+  <Card title="Rate Limiting" icon="gauge">
+    Be aware of provider rate limits (e.g., Telegram: 30 messages/second).
+  </Card>
+  
+  <Card title="Secure Credentials" icon="lock">
+    Store API keys and tokens securely. Rotate them regularly.
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Notifications Not Received">
+    **Check**:
+    1. Test connection succeeds
+    2. Event type is enabled for the channel
+    3. Webhook URL/credentials are correct
+    4. No network firewall blocking requests
+    
+    **Debug**:
+    ```bash
+    # Check Dokploy logs
+    docker logs dokploy --tail 100 | grep notification
+    ```
+  </Accordion>
+  
+  <Accordion title="Test Succeeds, Real Alerts Fail">
+    **Possible causes**:
+    - Provider rate limiting
+    - Network connectivity issues during deployment
+    - Token/webhook expired
+    
+    **Solution**: Check provider's status page and rate limits.
+  </Accordion>
+  
+  <Accordion title="Duplicate Notifications">
+    **Cause**: Multiple channels configured for same event
+    
+    **Solution**: Review notification settings and disable duplicates.
+  </Accordion>
+  
+  <Accordion title="Slack/Discord Formatting Issues">
+    **Issue**: Markdown not rendering
+    
+    **Solution**: Check provider's markdown syntax. Some use different flavors.
+  </Accordion>
+</AccordionGroup>
+
+## API Reference
+
+Manage notifications programmatically:
+
+```typescript
+// Create Slack notification
+POST /api/trpc/notification.createSlack
+{
+  name: "Production Alerts",
+  webhookUrl: "https://hooks.slack.com/services/...",
+  channel: "#deployments",
+  appDeploy: true,
+  appBuildError: true
+}
+
+// Update notification
+POST /api/trpc/notification.updateSlack
+{
+  notificationId: "notif-123",
+  appDeploy: false
+}
+
+// Test connection
+POST /api/trpc/notification.testSlackConnection
+{
+  webhookUrl: "https://hooks.slack.com/services/...",
+  channel: "#test"
+}
+
+// Delete notification
+POST /api/trpc/notification.remove
+{
+  notificationId: "notif-123"
+}
+
+// List all notifications
+POST /api/trpc/notification.all
+{}
+```
+
+See [API Reference](/api-reference/introduction) for all notification endpoints.

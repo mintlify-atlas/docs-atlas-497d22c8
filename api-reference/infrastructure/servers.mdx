@@ -1,0 +1,678 @@
+---
+title: Server Management
+description: API endpoints for managing remote servers, monitoring, and infrastructure setup in Dokploy
+---
+
+The Server API allows you to manage remote servers, configure monitoring, and perform infrastructure operations.
+
+## Create Server
+
+<CodeGroup>
+```bash cURL
+curl -X POST "https://your-dokploy-instance.com/api/server.create" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Production Server",
+    "description": "Main production deployment server",
+    "ipAddress": "192.168.1.100",
+    "port": 22,
+    "username": "deploy",
+    "sshKeyId": "ssh_key_123",
+    "serverType": "deploy"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/server.create',
+  {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      name: 'Production Server',
+      description: 'Main production deployment server',
+      ipAddress: '192.168.1.100',
+      port: 22,
+      username: 'deploy',
+      sshKeyId: 'ssh_key_123',
+      serverType: 'deploy'
+    })
+  }
+);
+const server = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-dokploy-instance.com/api/server.create',
+    headers={'Authorization': 'Bearer YOUR_API_KEY'},
+    json={
+        'name': 'Production Server',
+        'description': 'Main production deployment server',
+        'ipAddress': '192.168.1.100',
+        'port': 22,
+        'username': 'deploy',
+        'sshKeyId': 'ssh_key_123',
+        'serverType': 'deploy'
+    }
+)
+server = response.json()
+```
+</CodeGroup>
+
+Register a new remote server for deployments or builds.
+
+### Body Parameters
+
+<ParamField body="name" type="string" required>
+  Display name for the server.
+</ParamField>
+
+<ParamField body="description" type="string" optional>
+  Optional description of the server's purpose.
+</ParamField>
+
+<ParamField body="ipAddress" type="string" required>
+  IP address or hostname of the server.
+</ParamField>
+
+<ParamField body="port" type="number" required>
+  SSH port number (typically 22).
+</ParamField>
+
+<ParamField body="username" type="string" required>
+  SSH username for connecting to the server.
+</ParamField>
+
+<ParamField body="sshKeyId" type="string" required>
+  ID of the SSH key to use for authentication.
+</ParamField>
+
+<ParamField body="serverType" type="string" required>
+  Type of server.
+  
+  <Expandable title="options">
+    - `deploy` - Server for deploying applications
+    - `build` - Server for building application images
+  </Expandable>
+</ParamField>
+
+---
+
+## Get Server
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/server.one?serverId=server_123" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/server.one?serverId=server_123',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const server = await response.json();
+```
+</CodeGroup>
+
+Retrieve details of a specific server.
+
+### Query Parameters
+
+<ParamField query="serverId" type="string" required>
+  The ID of the server to retrieve.
+</ParamField>
+
+---
+
+## List All Servers
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/server.all" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/server.all',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const servers = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://your-dokploy-instance.com/api/server.all',
+    headers={'Authorization': 'Bearer YOUR_API_KEY'}
+)
+servers = response.json()
+```
+</CodeGroup>
+
+Get all servers in your organization with service counts.
+
+### Response
+
+Returns an array of servers with the total count of services (applications, databases, compose files) deployed on each server.
+
+---
+
+## Setup Server
+
+<CodeGroup>
+```bash cURL
+curl -X POST "https://your-dokploy-instance.com/api/server.setup" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "serverId": "server_123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/server.setup',
+  {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      serverId: 'server_123'
+    })
+  }
+);
+```
+</CodeGroup>
+
+Install required dependencies on a server (Docker, buildpacks, etc.).
+
+### Body Parameters
+
+<ParamField body="serverId" type="string" required>
+  The ID of the server to set up.
+</ParamField>
+
+---
+
+## Validate Server
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/server.validate?serverId=server_123" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/server.validate?serverId=server_123',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const validation = await response.json();
+```
+</CodeGroup>
+
+Check if a server has all required dependencies installed.
+
+### Query Parameters
+
+<ParamField query="serverId" type="string" required>
+  The ID of the server to validate.
+</ParamField>
+
+### Response
+
+<ResponseField name="docker" type="object">
+  Docker installation status.
+  <Expandable>
+    <ResponseField name="enabled" type="boolean">
+      Whether Docker is installed and accessible.
+    </ResponseField>
+    <ResponseField name="version" type="string">
+      Docker version string.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="rclone" type="object">
+  Rclone installation status.
+  <Expandable>
+    <ResponseField name="enabled" type="boolean" />
+    <ResponseField name="version" type="string" />
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="nixpacks" type="object">
+  Nixpacks installation status.
+  <Expandable>
+    <ResponseField name="enabled" type="boolean" />
+    <ResponseField name="version" type="string" />
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="buildpacks" type="object">
+  Cloud Native Buildpacks installation status.
+  <Expandable>
+    <ResponseField name="enabled" type="boolean" />
+    <ResponseField name="version" type="string" />
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="railpack" type="object">
+  Railpack installation status.
+  <Expandable>
+    <ResponseField name="enabled" type="boolean" />
+    <ResponseField name="version" type="string" />
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="isDokployNetworkInstalled" type="boolean">
+  Whether the Dokploy Docker network is configured.
+</ResponseField>
+
+<ResponseField name="isSwarmInstalled" type="boolean">
+  Whether Docker Swarm mode is initialized.
+</ResponseField>
+
+<ResponseField name="isMainDirectoryInstalled" type="boolean">
+  Whether the main Dokploy directory structure exists.
+</ResponseField>
+
+---
+
+## Security Audit
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/server.security?serverId=server_123" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/server.security?serverId=server_123',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const audit = await response.json();
+```
+</CodeGroup>
+
+Perform a security audit on a server.
+
+### Query Parameters
+
+<ParamField query="serverId" type="string" required>
+  The ID of the server to audit.
+</ParamField>
+
+### Response
+
+<ResponseField name="ufw" type="object">
+  UFW (Uncomplicated Firewall) status.
+  <Expandable>
+    <ResponseField name="installed" type="boolean" />
+    <ResponseField name="active" type="boolean" />
+    <ResponseField name="defaultIncoming" type="string">
+      Default incoming traffic policy (deny/allow).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="ssh" type="object">
+  SSH configuration.
+  <Expandable>
+    <ResponseField name="enabled" type="boolean" />
+    <ResponseField name="keyAuth" type="boolean">
+      Whether key-based authentication is enabled.
+    </ResponseField>
+    <ResponseField name="permitRootLogin" type="string" />
+    <ResponseField name="passwordAuth" type="string" />
+    <ResponseField name="usePam" type="string" />
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="nonRootUser" type="object">
+  <Expandable>
+    <ResponseField name="hasValidSudoUser" type="boolean">
+      Whether a non-root sudo user exists.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="unattendedUpgrades" type="object">
+  Automatic security updates configuration.
+  <Expandable>
+    <ResponseField name="installed" type="boolean" />
+    <ResponseField name="active" type="boolean" />
+    <ResponseField name="updateEnabled" type="number" />
+    <ResponseField name="upgradeEnabled" type="number" />
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="fail2ban" type="object">
+  Fail2ban intrusion prevention status.
+  <Expandable>
+    <ResponseField name="installed" type="boolean" />
+    <ResponseField name="enabled" type="boolean" />
+    <ResponseField name="active" type="boolean" />
+    <ResponseField name="sshEnabled" type="string" />
+    <ResponseField name="sshMode" type="string" />
+  </Expandable>
+</ResponseField>
+
+---
+
+## Setup Monitoring
+
+<CodeGroup>
+```bash cURL
+curl -X POST "https://your-dokploy-instance.com/api/server.setupMonitoring" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "serverId": "server_123",
+    "metricsConfig": {
+      "server": {
+        "refreshRate": 5,
+        "port": 9090,
+        "token": "monitoring_token",
+        "urlCallback": "https://your-instance.com/api/metrics",
+        "retentionDays": 7,
+        "cronJob": "0 0 * * *",
+        "thresholds": {
+          "cpu": 80,
+          "memory": 85
+        }
+      },
+      "containers": {
+        "refreshRate": 10,
+        "services": {
+          "include": ["app-*"],
+          "exclude": ["test-*"]
+        }
+      }
+    }
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/server.setupMonitoring',
+  {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      serverId: 'server_123',
+      metricsConfig: {
+        server: {
+          refreshRate: 5,
+          port: 9090,
+          token: 'monitoring_token',
+          urlCallback: 'https://your-instance.com/api/metrics',
+          retentionDays: 7,
+          cronJob: '0 0 * * *',
+          thresholds: {
+            cpu: 80,
+            memory: 85
+          }
+        },
+        containers: {
+          refreshRate: 10,
+          services: {
+            include: ['app-*'],
+            exclude: ['test-*']
+          }
+        }
+      }
+    })
+  }
+);
+```
+</CodeGroup>
+
+Configure monitoring and metrics collection for a server.
+
+### Body Parameters
+
+<ParamField body="serverId" type="string" required>
+  The ID of the server to configure.
+</ParamField>
+
+<ParamField body="metricsConfig" type="object" required>
+  Metrics collection configuration.
+  
+  <Expandable>
+    <ParamField body="server" type="object" required>
+      Server-level metrics configuration.
+      
+      <Expandable>
+        <ParamField body="refreshRate" type="number" required>
+          Metrics refresh rate in seconds (minimum: 2).
+        </ParamField>
+        <ParamField body="port" type="number" required>
+          Port for metrics endpoint (minimum: 1).
+        </ParamField>
+        <ParamField body="token" type="string" required>
+          Authentication token for metrics endpoint.
+        </ParamField>
+        <ParamField body="urlCallback" type="string" required>
+          Callback URL for metrics delivery.
+        </ParamField>
+        <ParamField body="retentionDays" type="number" required>
+          Number of days to retain metrics (minimum: 1).
+        </ParamField>
+        <ParamField body="cronJob" type="string" required>
+          Cron expression for cleanup schedule.
+        </ParamField>
+        <ParamField body="thresholds" type="object" required>
+          Alert thresholds.
+          
+          <Expandable>
+            <ParamField body="cpu" type="number" required>
+              CPU usage threshold percentage (0-100).
+            </ParamField>
+            <ParamField body="memory" type="number" required>
+              Memory usage threshold percentage (0-100).
+            </ParamField>
+          </Expandable>
+        </ParamField>
+      </Expandable>
+    </ParamField>
+    
+    <ParamField body="containers" type="object" required>
+      Container-level metrics configuration.
+      
+      <Expandable>
+        <ParamField body="refreshRate" type="number" required>
+          Container metrics refresh rate in seconds (minimum: 2).
+        </ParamField>
+        <ParamField body="services" type="object" required>
+          Service filtering configuration.
+          
+          <Expandable>
+            <ParamField body="include" type="array" optional>
+              Array of service name patterns to include.
+            </ParamField>
+            <ParamField body="exclude" type="array" optional>
+              Array of service name patterns to exclude.
+            </ParamField>
+          </Expandable>
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+## Update Server
+
+<CodeGroup>
+```bash cURL
+curl -X POST "https://your-dokploy-instance.com/api/server.update" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "serverId": "server_123",
+    "name": "Updated Server Name",
+    "description": "Updated description",
+    "ipAddress": "192.168.1.100",
+    "port": 22,
+    "username": "deploy",
+    "sshKeyId": "ssh_key_123",
+    "serverType": "deploy"
+  }'
+```
+</CodeGroup>
+
+Update server configuration.
+
+### Body Parameters
+
+<ParamField body="serverId" type="string" required>
+  The ID of the server to update.
+</ParamField>
+
+<ParamField body="name" type="string" required>
+  Updated server name.
+</ParamField>
+
+<ParamField body="description" type="string" optional>
+  Updated description.
+</ParamField>
+
+<ParamField body="ipAddress" type="string" required>
+  Updated IP address or hostname.
+</ParamField>
+
+<ParamField body="port" type="number" required>
+  Updated SSH port.
+</ParamField>
+
+<ParamField body="username" type="string" required>
+  Updated SSH username.
+</ParamField>
+
+<ParamField body="sshKeyId" type="string" required>
+  Updated SSH key ID.
+</ParamField>
+
+<ParamField body="serverType" type="string" required>
+  Server type (deploy or build).
+</ParamField>
+
+<ParamField body="command" type="string" optional>
+  Custom setup command.
+</ParamField>
+
+---
+
+## Remove Server
+
+<CodeGroup>
+```bash cURL
+curl -X POST "https://your-dokploy-instance.com/api/server.remove" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "serverId": "server_123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/server.remove',
+  {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      serverId: 'server_123'
+    })
+  }
+);
+```
+</CodeGroup>
+
+Delete a server from your infrastructure. The server must have no active services.
+
+### Body Parameters
+
+<ParamField body="serverId" type="string" required>
+  The ID of the server to remove.
+</ParamField>
+
+---
+
+## Get Server Metrics
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/server.getServerMetrics?url=https://metrics.example.com&token=metrics_token&dataPoints=100" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/server.getServerMetrics?url=https://metrics.example.com&token=metrics_token&dataPoints=100',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const metrics = await response.json();
+```
+</CodeGroup>
+
+Retrieve server metrics data from the monitoring endpoint.
+
+### Query Parameters
+
+<ParamField query="url" type="string" required>
+  The metrics endpoint URL.
+</ParamField>
+
+<ParamField query="token" type="string" required>
+  Authentication token for the metrics endpoint.
+</ParamField>
+
+<ParamField query="dataPoints" type="string" required>
+  Number of data points to retrieve.
+</ParamField>
+
+### Response
+
+Returns an array of metric data points with CPU, memory, disk, and network statistics.

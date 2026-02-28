@@ -1,0 +1,353 @@
+---
+title: "PostgreSQL"
+description: "Deploy and manage PostgreSQL databases on Dokploy"
+---
+
+PostgreSQL is a powerful, open-source relational database system with a strong reputation for reliability, feature robustness, and performance.
+
+## Creating a PostgreSQL Database
+
+<Steps>
+  <Step title="Navigate to Databases">
+    In your Dokploy dashboard, select your environment and click **Add Database** > **PostgreSQL**.
+  </Step>
+  
+  <Step title="Configure Basic Settings">
+    Fill in the required information:
+    
+    - **Name**: Display name for the database (e.g., "Production DB")
+    - **App Name**: Internal DNS name (e.g., `postgres-prod`)
+    - **Description**: Optional notes about the database
+    - **Docker Image**: PostgreSQL version (default: `postgres:18`)
+  </Step>
+  
+  <Step title="Set Database Credentials">
+    Configure the initial database and user:
+    
+    ```bash
+    Database Name: myapp
+    Database User: appuser
+    Database Password: <strong-password>
+    ```
+    
+    <Warning>
+    Passwords cannot contain: `$ ! ' " \ /` or spaces
+    </Warning>
+  </Step>
+  
+  <Step title="Deploy">
+    Click **Create** to deploy your PostgreSQL database. Dokploy will:
+    - Pull the PostgreSQL Docker image
+    - Create a data volume at the appropriate mount path
+    - Start the container with your credentials
+  </Step>
+</Steps>
+
+## Connection Information
+
+Once deployed, you can connect to your PostgreSQL database using these credentials.
+
+<Tabs>
+  <Tab title="Internal Connection">
+    Applications in the same environment connect via internal DNS:
+    
+    ```bash
+    Host: <app-name>  # e.g., postgres-prod
+    Port: 5432
+    Database: myapp
+    Username: appuser
+    Password: <your-password>
+    ```
+    
+    **Connection String Example:**
+    ```bash
+    postgresql://appuser:password@postgres-prod:5432/myapp
+    ```
+  </Tab>
+  
+  <Tab title="External Connection">
+    To connect from outside Dokploy:
+    
+    1. Navigate to **Settings** > **External Port**
+    2. Assign an external port (e.g., `54321`)
+    3. Click **Save** to redeploy
+    
+    **Connection String Example:**
+    ```bash
+    postgresql://appuser:password@your-server.com:54321/myapp
+    ```
+    
+    <Warning>
+    External access exposes your database to the internet. Use firewall rules and strong passwords.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Configuration
+
+### Environment Variables
+
+Customize PostgreSQL behavior by adding environment variables:
+
+```bash
+# Performance tuning
+POSTGRES_MAX_CONNECTIONS=200
+POSTGRES_SHARED_BUFFERS=256MB
+POSTGRES_EFFECTIVE_CACHE_SIZE=1GB
+POSTGRES_WORK_MEM=4MB
+
+# Logging
+POSTGRES_LOG_STATEMENT=all
+POSTGRES_LOG_DURATION=on
+
+# Timezone
+TZ=America/New_York
+```
+
+<Note>
+Environment variables are set during container creation. Changes require redeploying the database.
+</Note>
+
+### Resource Limits
+
+Allocate resources based on your workload:
+
+| Resource          | Recommended for Small | Recommended for Large |
+|-------------------|----------------------|----------------------|
+| Memory Reservation| 256MB                | 2GB                  |
+| Memory Limit      | 512MB                | 4GB                  |
+| CPU Reservation   | 0.25                 | 1.0                  |
+| CPU Limit         | 0.5                  | 2.0                  |
+
+### Custom Docker Image
+
+Use specific PostgreSQL versions or Alpine variants:
+
+```bash
+# Official versions
+postgres:18          # Latest version 18
+postgres:16          # Version 16
+postgres:15-alpine   # Version 15 with Alpine Linux
+
+# With specific tag
+postgres:16.1-alpine
+```
+
+## Database Operations
+
+### Start and Stop
+
+Control database availability through the UI:
+
+- **Start**: Brings the database online (status: `done`)
+- **Stop**: Gracefully shuts down the database (status: `idle`)
+- **Reload**: Restarts the container to apply changes
+
+<Note>
+Stopping a database does not delete data. All data persists in the volume.
+</Note>
+
+### Rebuild Database
+
+Completely rebuild the database container while preserving data:
+
+1. Navigate to **Settings** > **Rebuild**
+2. Confirm the rebuild operation
+3. Wait for the container to rebuild and restart
+
+<Warning>
+Rebuild operations cause downtime. Schedule during maintenance windows.
+</Warning>
+
+## Volume Management
+
+PostgreSQL data is stored in a Docker volume automatically created with the pattern:
+
+```bash
+Volume Name: {appName}-data
+Mount Path: Varies by PostgreSQL version
+```
+
+The mount path is automatically determined based on the Docker image version. Common paths include:
+- `/var/lib/postgresql/data` (most versions)
+- Version-specific paths for compatibility
+
+### Backup Volume Data
+
+See the [Database Backups](/databases/backups) page for automated backup configuration.
+
+## Advanced Configuration
+
+### Custom Command and Arguments
+
+Override PostgreSQL startup configuration:
+
+**Command:**
+```bash
+postgres
+```
+
+**Arguments:**
+```bash
+-c max_connections=200
+-c shared_buffers=256MB
+-c effective_cache_size=1GB
+-c maintenance_work_mem=128MB
+-c checkpoint_completion_target=0.9
+```
+
+### Health Checks
+
+Configure Docker Swarm health checks for automatic recovery:
+
+```json
+{
+  "test": ["CMD-SHELL", "pg_isready -U appuser"],
+  "interval": 30000000000,
+  "timeout": 5000000000,
+  "retries": 3
+}
+```
+
+### Restart Policy
+
+Ensure PostgreSQL restarts automatically on failure:
+
+```json
+{
+  "condition": "on-failure",
+  "delay": 5000000000,
+  "maxAttempts": 3
+}
+```
+
+## Common Use Cases
+
+<Tabs>
+  <Tab title="Application Database">
+    Standard configuration for web applications:
+    
+    ```bash
+    # Configuration
+    Docker Image: postgres:16-alpine
+    Memory Limit: 512MB
+    CPU Limit: 0.5
+    
+    # Environment
+    POSTGRES_MAX_CONNECTIONS=100
+    POSTGRES_SHARED_BUFFERS=128MB
+    ```
+  </Tab>
+  
+  <Tab title="Analytics Workload">
+    Optimized for read-heavy analytical queries:
+    
+    ```bash
+    # Configuration
+    Docker Image: postgres:16
+    Memory Limit: 4GB
+    CPU Limit: 2.0
+    
+    # Environment
+    POSTGRES_SHARED_BUFFERS=1GB
+    POSTGRES_EFFECTIVE_CACHE_SIZE=3GB
+    POSTGRES_WORK_MEM=16MB
+    POSTGRES_MAINTENANCE_WORK_MEM=256MB
+    ```
+  </Tab>
+  
+  <Tab title="Development">
+    Minimal resource configuration for testing:
+    
+    ```bash
+    # Configuration
+    Docker Image: postgres:16-alpine
+    Memory Limit: 256MB
+    CPU Limit: 0.25
+    
+    # No external port needed
+    # Use internal DNS for connections
+    ```
+  </Tab>
+</Tabs>
+
+## Monitoring and Logs
+
+View PostgreSQL logs in the Dokploy dashboard:
+
+1. Navigate to your PostgreSQL service
+2. Click **Logs** tab
+3. View real-time container output
+
+**Common log patterns:**
+```bash
+# Successful startup
+LOG: database system is ready to accept connections
+
+# Connection established
+LOG: connection received: host=172.x.x.x port=xxxxx
+
+# Query performance
+LOG: duration: 45.123 ms statement: SELECT ...
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Database won't start">
+    Check the container logs for errors:
+    
+    1. Navigate to **Logs** tab
+    2. Look for initialization errors
+    3. Common issues:
+       - Invalid credentials format
+       - Insufficient permissions on volume
+       - Port conflicts (if using external port)
+    
+    Try rebuilding the database if logs show persistent errors.
+  </Accordion>
+  
+  <Accordion title="Connection refused">
+    Verify connection settings:
+    
+    - **Internal**: Use app name (e.g., `postgres-prod`) not `localhost`
+    - **External**: Ensure external port is configured and deployed
+    - Check that the database status is `done` (running)
+    - Verify firewall rules allow connections
+  </Accordion>
+  
+  <Accordion title="Out of memory errors">
+    PostgreSQL may be using more memory than allocated:
+    
+    1. Increase **Memory Limit** in settings
+    2. Adjust PostgreSQL memory settings:
+       ```bash
+       POSTGRES_SHARED_BUFFERS=<lower-value>
+       POSTGRES_WORK_MEM=<lower-value>
+       ```
+    3. Redeploy the database
+  </Accordion>
+  
+  <Accordion title="Slow query performance">
+    Optimize PostgreSQL configuration:
+    
+    1. Increase memory allocation
+    2. Tune environment variables:
+       ```bash
+       POSTGRES_EFFECTIVE_CACHE_SIZE=<higher-value>
+       POSTGRES_WORK_MEM=<higher-value>
+       ```
+    3. Consider upgrading to a faster disk (SSD recommended)
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Setup Backups" icon="clock-rotate-left" href="/databases/backups">
+    Configure automated PostgreSQL backups
+  </Card>
+  <Card title="MySQL" icon="database" href="/databases/mysql">
+    Deploy a MySQL database
+  </Card>
+</CardGroup>

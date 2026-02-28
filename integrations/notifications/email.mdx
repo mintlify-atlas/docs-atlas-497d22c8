@@ -1,0 +1,458 @@
+---
+title: Email Notifications
+description: Configure SMTP or Resend email integration to receive Dokploy alerts via email
+---
+
+Integrate Dokploy with email services to receive notifications about deployments, build failures, backups, and system events. Dokploy supports both custom SMTP servers and the Resend API.
+
+## Email Providers
+
+Dokploy supports two methods for sending email notifications:
+
+<CardGroup cols={2}>
+  <Card title="SMTP Email" icon="server">
+    Use any SMTP server (Gmail, Office 365, custom mail server, etc.)
+  </Card>
+  <Card title="Resend API" icon="paper-plane">
+    Use Resend's modern email API for reliable delivery
+  </Card>
+</CardGroup>
+
+## SMTP Configuration
+
+### Prerequisites
+
+- Access to an SMTP server
+- SMTP credentials (username and password)
+- Admin access to your Dokploy organization
+
+### Common SMTP Settings
+
+<Tabs>
+  <Tab title="Gmail">
+    ```yaml
+    SMTP Server: smtp.gmail.com
+    Port: 587 (TLS) or 465 (SSL)
+    Username: your-email@gmail.com
+    Password: App-specific password (not your regular password)
+    ```
+    
+    <Note>
+    Gmail requires **App Passwords** when 2FA is enabled. Generate one at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)
+    </Note>
+  </Tab>
+  
+  <Tab title="Office 365">
+    ```yaml
+    SMTP Server: smtp.office365.com
+    Port: 587
+    Username: your-email@company.com
+    Password: Your Office 365 password
+    ```
+  </Tab>
+  
+  <Tab title="SendGrid">
+    ```yaml
+    SMTP Server: smtp.sendgrid.net
+    Port: 587
+    Username: apikey
+    Password: Your SendGrid API key
+    ```
+  </Tab>
+  
+  <Tab title="Mailgun">
+    ```yaml
+    SMTP Server: smtp.mailgun.org
+    Port: 587
+    Username: postmaster@your-domain.mailgun.org
+    Password: Your Mailgun SMTP password
+    ```
+  </Tab>
+</Tabs>
+
+### Configuring SMTP in Dokploy
+
+<Steps>
+  <Step title="Navigate to Notifications">
+    In Dokploy, go to **Settings** > **Notifications**
+  </Step>
+  
+  <Step title="Add Email Notification">
+    Click **Add Notification** and select **Email (SMTP)**
+  </Step>
+  
+  <Step title="Enter SMTP Configuration">
+    Provide the following details:
+    
+    - **Name**: A descriptive name for this notification (e.g., "Production Email Alerts")
+    - **SMTP Server**: Your mail server hostname (e.g., `smtp.gmail.com`)
+    - **SMTP Port**: Usually 587 (TLS) or 465 (SSL)
+    - **Username**: SMTP authentication username
+    - **Password**: SMTP authentication password
+    - **From Address**: Email address that notifications will be sent from
+    - **To Addresses**: Comma-separated list of recipient email addresses
+  </Step>
+  
+  <Step title="Select Events">
+    Choose which events should trigger email notifications:
+    
+    - Application Deploy
+    - Application Build Error
+    - Database Backup
+    - Volume Backup
+    - Dokploy Restart
+    - Docker Cleanup
+    - Server Threshold Exceeded
+  </Step>
+  
+  <Step title="Test Connection">
+    Click **Test Connection** to send a test email:
+    
+    **Subject**: Test Email  
+    **Body**: Hi, From Dokploy 👋
+    
+    Check your inbox to verify the email arrives.
+  </Step>
+  
+  <Step title="Save Configuration">
+    Click **Save** to activate the notification channel
+  </Step>
+</Steps>
+
+### SMTP Configuration Schema
+
+```typescript
+{
+  name: string,                  // Display name for the notification
+  smtpServer: string,            // SMTP server hostname (required)
+  smtpPort: number,              // SMTP server port (required)
+  username: string,              // SMTP authentication username (required)
+  password: string,              // SMTP authentication password (required)
+  fromAddress: string,           // Sender email address (required)
+  toAddresses: string[],         // Array of recipient emails (required)
+  appDeploy: boolean,            // Enable for deployment notifications
+  appBuildError: boolean,        // Enable for build failure alerts
+  databaseBackup: boolean,       // Enable for database backup notifications
+  volumeBackup: boolean,         // Enable for volume backup notifications
+  dokployRestart: boolean,       // Enable for Dokploy restart alerts
+  dockerCleanup: boolean,        // Enable for cleanup notifications
+  serverThreshold: boolean       // Enable for resource threshold warnings
+}
+```
+
+## Resend Configuration
+
+[Resend](https://resend.com) is a modern email API that offers reliable delivery, detailed analytics, and a developer-friendly experience.
+
+### Prerequisites
+
+- A Resend account ([sign up at resend.com](https://resend.com))
+- A verified domain in Resend
+- A Resend API key
+- Admin access to your Dokploy organization
+
+### Getting a Resend API Key
+
+<Steps>
+  <Step title="Sign Up for Resend">
+    Create an account at [resend.com](https://resend.com)
+  </Step>
+  
+  <Step title="Verify Your Domain">
+    Add and verify your domain in the Resend dashboard to send emails from your domain
+  </Step>
+  
+  <Step title="Create API Key">
+    - Navigate to **API Keys** in the Resend dashboard
+    - Click **Create API Key**
+    - Give it a name (e.g., "Dokploy Notifications")
+    - Select permissions (send emails permission required)
+    - Copy the API key (starts with `re_`)
+  </Step>
+</Steps>
+
+### Configuring Resend in Dokploy
+
+<Steps>
+  <Step title="Navigate to Notifications">
+    In Dokploy, go to **Settings** > **Notifications**
+  </Step>
+  
+  <Step title="Add Resend Notification">
+    Click **Add Notification** and select **Resend**
+  </Step>
+  
+  <Step title="Enter Resend Configuration">
+    Provide the following details:
+    
+    - **Name**: A descriptive name for this notification (e.g., "Production Alerts")
+    - **API Key**: Your Resend API key (starts with `re_`)
+    - **From Address**: Email address from your verified domain
+    - **To Addresses**: Comma-separated list of recipient email addresses
+  </Step>
+  
+  <Step title="Select Events">
+    Choose which events should trigger email notifications
+  </Step>
+  
+  <Step title="Test Connection">
+    Click **Test Connection** to send a test email through Resend
+  </Step>
+  
+  <Step title="Save Configuration">
+    Click **Save** to activate the notification channel
+  </Step>
+</Steps>
+
+### Resend Configuration Schema
+
+```typescript
+{
+  name: string,                  // Display name for the notification
+  apiKey: string,                // Resend API key (required)
+  fromAddress: string,           // Sender email address (required, must be from verified domain)
+  toAddresses: string[],         // Array of recipient emails (required)
+  appDeploy: boolean,            // Enable for deployment notifications
+  appBuildError: boolean,        // Enable for build failure alerts
+  databaseBackup: boolean,       // Enable for database backup notifications
+  volumeBackup: boolean,         // Enable for volume backup notifications
+  dokployRestart: boolean,       // Enable for Dokploy restart alerts
+  dockerCleanup: boolean,        // Enable for cleanup notifications
+  serverThreshold: boolean       // Enable for resource threshold warnings
+}
+```
+
+## Email Format
+
+Dokploy sends HTML-formatted emails with the following structure:
+
+- **Subject Line**: Concise event description
+- **Body**: HTML-formatted content with event details
+- **Sender**: Configured from address
+- **Recipients**: All addresses in the to addresses list
+
+### Example Notification Email
+
+**Subject**: Build Error - my-app  
+**Body**:
+```html
+<p><strong>Application Build Failed</strong></p>
+<p>Application: my-app</p>
+<p>Environment: production</p>
+<p>Error: npm install failed</p>
+<p>Timestamp: 2024-02-28T10:30:00Z</p>
+```
+
+## Multiple Recipients
+
+Both SMTP and Resend configurations support multiple recipients:
+
+```typescript
+toAddresses: [
+  "devops@company.com",
+  "alerts@company.com",
+  "admin@company.com"
+]
+```
+
+All recipients receive the same notification. There is no differentiation between To, CC, or BCC fields.
+
+## Troubleshooting
+
+### SMTP Issues
+
+**Authentication failed**
+- Verify username and password are correct
+- For Gmail, ensure you're using an App Password, not your regular password
+- Check if your email provider requires special authentication
+
+**Connection timeout**
+- Verify the SMTP server address is correct
+- Check that the port is correct (587 for TLS, 465 for SSL)
+- Ensure your server can reach the SMTP server (check firewall rules)
+
+**TLS/SSL errors**
+- Try port 587 (STARTTLS) instead of 465 (SSL)
+- Some servers require explicit TLS configuration
+- Check if your SMTP provider has specific security requirements
+
+**Sender rejected**
+- Verify the from address is allowed by your SMTP provider
+- Some providers only allow sending from verified addresses
+- Check if your domain has proper SPF/DKIM records
+
+### Resend Issues
+
+**Invalid API key**
+- Verify you copied the complete API key from Resend
+- Check that the API key hasn't been revoked
+- Ensure the API key has send permissions
+
+**Domain not verified**
+- Verify your domain in the Resend dashboard
+- Add required DNS records (SPF, DKIM, DMARC)
+- Wait for DNS propagation (can take up to 48 hours)
+
+**From address domain mismatch**
+- The from address must use a domain you've verified in Resend
+- You cannot send from arbitrary email addresses
+
+### General Issues
+
+**Emails going to spam**
+- Configure SPF, DKIM, and DMARC records for your domain
+- Use a recognizable from address
+- Avoid spam trigger words in subject lines
+
+**Not receiving emails**
+- Check spam/junk folders
+- Verify recipient addresses are correct
+- Test with a different recipient address
+- Check Dokploy logs for sending errors
+
+<Warning>
+Email passwords are stored encrypted in the database. If you update your email password with your provider, remember to update it in Dokploy as well.
+</Warning>
+
+## Best Practices
+
+### Use Dedicated Email Addresses
+
+Create dedicated email addresses or aliases for notifications:
+- ✅ `dokploy-alerts@company.com`
+- ✅ `noreply@company.com`
+- ❌ Personal email addresses
+
+### Organize Recipients by Severity
+
+Create multiple email notifications with different recipients:
+
+```typescript
+// Critical alerts go to on-call team
+{
+  name: "Critical Alerts",
+  toAddresses: ["oncall@company.com"],
+  appBuildError: true,
+  dokployRestart: true,
+  serverThreshold: true
+}
+
+// Backups go to infrastructure team
+{
+  name: "Backup Notifications",
+  toAddresses: ["infra@company.com"],
+  databaseBackup: true,
+  volumeBackup: true
+}
+```
+
+### Set Up Email Filtering
+
+Use email filters to automatically:
+- Label Dokploy notifications
+- Route critical alerts to priority inbox
+- Archive routine backup notifications
+
+### SMTP vs Resend
+
+**Use SMTP when:**
+- You already have an SMTP server
+- You need to use an existing corporate email infrastructure
+- You want complete control over email routing
+
+**Use Resend when:**
+- You want modern, reliable API-based email
+- You need detailed delivery analytics
+- You want to avoid managing SMTP infrastructure
+
+## API Integration
+
+Manage email notifications programmatically using the Dokploy API:
+
+<CodeGroup>
+```typescript Create SMTP
+const notification = await api.notification.createEmail({
+  name: "Production Alerts",
+  smtpServer: "smtp.gmail.com",
+  smtpPort: 587,
+  username: "notifications@company.com",
+  password: "app-password",
+  fromAddress: "dokploy@company.com",
+  toAddresses: ["team@company.com"],
+  appDeploy: true,
+  appBuildError: true,
+  serverThreshold: true
+});
+```
+
+```typescript Create Resend
+const notification = await api.notification.createResend({
+  name: "Production Alerts",
+  apiKey: "re_123456789",
+  fromAddress: "dokploy@company.com",
+  toAddresses: ["team@company.com"],
+  appDeploy: true,
+  appBuildError: true,
+  serverThreshold: true
+});
+```
+
+```typescript Test SMTP
+const result = await api.notification.testEmailConnection({
+  smtpServer: "smtp.gmail.com",
+  smtpPort: 587,
+  username: "notifications@company.com",
+  password: "app-password",
+  fromAddress: "dokploy@company.com",
+  toAddresses: ["test@company.com"]
+});
+```
+
+```typescript Test Resend
+const result = await api.notification.testResendConnection({
+  apiKey: "re_123456789",
+  fromAddress: "dokploy@company.com",
+  toAddresses: ["test@company.com"]
+});
+```
+</CodeGroup>
+
+## Security Considerations
+
+### SMTP Password Security
+
+- Passwords are encrypted in the database
+- Use app-specific passwords when available
+- Rotate credentials periodically
+- Limit SMTP account permissions to send-only
+
+### API Key Security
+
+- Never commit API keys to version control
+- Use API keys with minimal required permissions
+- Rotate API keys regularly
+- Revoke unused keys immediately
+
+### Email Content
+
+- Email notifications may contain sensitive information
+- Consider what data is included in notifications
+- Use secure email recipients (internal addresses)
+- Avoid sending sensitive data via email when possible
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Slack Notifications" icon="slack" href="./slack">
+    Set up Slack webhook integration
+  </Card>
+  <Card title="Discord Notifications" icon="discord" href="./discord">
+    Configure Discord webhooks
+  </Card>
+  <Card title="Telegram Notifications" icon="telegram" href="./telegram">
+    Set up Telegram bot notifications
+  </Card>
+  <Card title="Notification Overview" icon="bell" href="./overview">
+    Learn about all notification options
+  </Card>
+</CardGroup>

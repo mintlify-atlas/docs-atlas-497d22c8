@@ -1,0 +1,126 @@
+---
+title: Notification Channels Overview
+description: Configure notification channels to receive alerts about deployments, errors, backups, and system events in Dokploy
+---
+
+Dokploy supports multiple notification channels to keep you informed about important events in your infrastructure. Configure channels to receive alerts when applications deploy, builds fail, backups complete, or server resources exceed thresholds.
+
+## Supported Channels
+
+Dokploy integrates with the following notification services:
+
+<CardGroup cols={2}>
+  <Card title="Slack" icon="slack" href="./slack">
+    Send notifications to Slack channels via webhooks
+  </Card>
+  <Card title="Discord" icon="discord" href="./discord">
+    Receive alerts in Discord channels with webhook integration
+  </Card>
+  <Card title="Telegram" icon="telegram" href="./telegram">
+    Get instant notifications through Telegram bots
+  </Card>
+  <Card title="Email (SMTP)" icon="envelope" href="./email">
+    Configure SMTP or use Resend for email notifications
+  </Card>
+</CardGroup>
+
+## Notification Events
+
+Each notification channel can be configured to trigger on specific events:
+
+### Application Events
+- **Application Deploy**: Notifies when an application successfully deploys
+- **Application Build Error**: Alerts when application builds fail
+
+### Backup Events
+- **Database Backup**: Notifications for database backup completion or failure
+- **Volume Backup**: Alerts for Docker volume backup status
+
+### System Events
+- **Dokploy Restart**: Notifies when the Dokploy service restarts
+- **Docker Cleanup**: Alerts after Docker cleanup operations complete
+- **Server Threshold**: Warnings when CPU or memory usage exceeds configured thresholds
+
+## Configuration Workflow
+
+<Steps>
+  <Step title="Navigate to Notifications">
+    Go to **Settings** > **Notifications** in the Dokploy dashboard
+  </Step>
+  
+  <Step title="Choose a Channel">
+    Select the notification service you want to configure (Slack, Discord, Telegram, or Email)
+  </Step>
+  
+  <Step title="Enter Credentials">
+    Provide the required credentials for your chosen service:
+    - Webhook URLs for Slack, Discord
+    - Bot token and chat ID for Telegram
+    - SMTP settings or API key for Email
+  </Step>
+  
+  <Step title="Select Events">
+    Choose which events should trigger notifications to this channel
+  </Step>
+  
+  <Step title="Test Connection">
+    Use the test button to verify your configuration before saving
+  </Step>
+</Steps>
+
+## Managing Notifications
+
+### Multiple Channels
+
+You can configure multiple notification channels simultaneously. For example, send build errors to Slack while routing backup notifications to email.
+
+### Event Filtering
+
+Each notification destination has independent event filters. Configure granular control over which events trigger which channels.
+
+<Note>
+All notification configurations are organization-scoped. Only organization administrators can create, update, or delete notification channels.
+</Note>
+
+## Server Threshold Notifications
+
+Dokploy includes a built-in monitoring system that sends notifications when server resources exceed configured thresholds:
+
+```json
+{
+  "ServerType": "Dokploy",
+  "Type": "Memory",
+  "Value": 85.5,
+  "Threshold": 80,
+  "Message": "Memory usage has exceeded threshold",
+  "Timestamp": "2024-02-28T10:30:00Z"
+}
+```
+
+<Warning>
+Server threshold notifications require a valid token to be configured in your metrics settings. The token authenticates incoming threshold alerts from your monitoring agents.
+</Warning>
+
+## Security Considerations
+
+- **Webhook URLs**: Store webhook URLs securely. They provide direct access to your notification channels
+- **Credentials**: All SMTP passwords and API tokens are encrypted in the database
+- **Access Control**: Only users with admin role can manage notification settings
+- **Token Validation**: Server threshold webhooks require token authentication to prevent unauthorized notifications
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configure Slack" icon="slack" href="./slack">
+    Set up Slack webhook integration
+  </Card>
+  <Card title="Configure Discord" icon="discord" href="./discord">
+    Connect Discord channels
+  </Card>
+  <Card title="Configure Telegram" icon="telegram" href="./telegram">
+    Create Telegram bot notifications
+  </Card>
+  <Card title="Configure Email" icon="envelope" href="./email">
+    Set up SMTP or Resend email
+  </Card>
+</CardGroup>

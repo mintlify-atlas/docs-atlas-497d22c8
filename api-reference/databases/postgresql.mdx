@@ -1,0 +1,410 @@
+---
+title: PostgreSQL
+description: API endpoints for managing PostgreSQL databases in Dokploy
+---
+
+## Overview
+
+The PostgreSQL API allows you to create, manage, deploy, and monitor PostgreSQL database instances. PostgreSQL databases run as Docker containers and support automatic backups, external port configuration, and environment variable management.
+
+## Create PostgreSQL Database
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.create \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "production-db",
+    "appName": "prod-postgres",
+    "databaseName": "myapp",
+    "databaseUser": "admin",
+    "databasePassword": "securePassword123!",
+    "dockerImage": "postgres:18",
+    "environmentId": "env_123456",
+    "description": "Production PostgreSQL database"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "postgresId": "pg_abc123",
+  "name": "production-db",
+  "appName": "prod-postgres",
+  "databaseName": "myapp",
+  "databaseUser": "admin",
+  "dockerImage": "postgres:18",
+  "applicationStatus": "idle",
+  "createdAt": "2024-02-28T12:00:00Z"
+}
+```
+</ResponseExample>
+
+### Request Body
+
+<ParamField path="name" type="string" required>
+  Display name for the PostgreSQL database
+</ParamField>
+
+<ParamField path="appName" type="string" required>
+  Unique application name used for Docker container naming
+</ParamField>
+
+<ParamField path="databaseName" type="string" required>
+  Name of the PostgreSQL database to create
+</ParamField>
+
+<ParamField path="databaseUser" type="string" required>
+  Username for database authentication
+</ParamField>
+
+<ParamField path="databasePassword" type="string" required>
+  Password for database authentication. Must match pattern: `^[a-zA-Z0-9@#%^&*()_+\-=[\]{}|;:,.<>?~`]*$`
+</ParamField>
+
+<ParamField path="environmentId" type="string" required>
+  ID of the environment where the database will be deployed
+</ParamField>
+
+<ParamField path="dockerImage" type="string" default="postgres:18">
+  Docker image to use for PostgreSQL (e.g., postgres:18, postgres:16)
+</ParamField>
+
+<ParamField path="description" type="string" nullable>
+  Optional description for the database instance
+</ParamField>
+
+<ParamField path="serverId" type="string" nullable>
+  ID of the server where the database should be deployed (required in cloud environments)
+</ParamField>
+
+## Get PostgreSQL Database
+
+Retrieve details about a specific PostgreSQL database instance.
+
+<RequestExample>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/postgres.one?postgresId=pg_abc123" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+</RequestExample>
+
+### Query Parameters
+
+<ParamField query="postgresId" type="string" required>
+  Unique identifier of the PostgreSQL database
+</ParamField>
+
+## Deploy PostgreSQL Database
+
+Deploy or redeploy a PostgreSQL database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.deploy \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "postgresId": "pg_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="postgresId" type="string" required>
+  ID of the PostgreSQL database to deploy
+</ParamField>
+
+## Start PostgreSQL Database
+
+Start a stopped PostgreSQL database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.start \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "postgresId": "pg_abc123"
+  }'
+```
+</RequestExample>
+
+## Stop PostgreSQL Database
+
+Stop a running PostgreSQL database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.stop \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "postgresId": "pg_abc123"
+  }'
+```
+</RequestExample>
+
+## Reload PostgreSQL Database
+
+Reload (restart) a PostgreSQL database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.reload \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "postgresId": "pg_abc123",
+    "appName": "prod-postgres"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="postgresId" type="string" required>
+  ID of the PostgreSQL database to reload
+</ParamField>
+
+<ParamField path="appName" type="string" required>
+  Application name of the PostgreSQL database
+</ParamField>
+
+## Update PostgreSQL Database
+
+Update PostgreSQL database configuration, including credentials, resources, and Docker image.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.update \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "postgresId": "pg_abc123",
+    "name": "production-db-updated",
+    "databasePassword": "newSecurePassword456!",
+    "memoryLimit": "2g",
+    "cpuLimit": "1.5"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="postgresId" type="string" required>
+  ID of the PostgreSQL database to update
+</ParamField>
+
+<ParamField path="name" type="string">
+  Updated display name
+</ParamField>
+
+<ParamField path="appName" type="string">
+  Updated application name
+</ParamField>
+
+<ParamField path="databaseName" type="string">
+  Updated database name
+</ParamField>
+
+<ParamField path="databaseUser" type="string">
+  Updated database username
+</ParamField>
+
+<ParamField path="databasePassword" type="string">
+  Updated database password
+</ParamField>
+
+<ParamField path="dockerImage" type="string" default="postgres:18">
+  Updated Docker image version
+</ParamField>
+
+<ParamField path="memoryReservation" type="string" nullable>
+  Memory reservation (e.g., "512m", "1g")
+</ParamField>
+
+<ParamField path="memoryLimit" type="string" nullable>
+  Memory limit (e.g., "1g", "2g")
+</ParamField>
+
+<ParamField path="cpuReservation" type="string" nullable>
+  CPU reservation (e.g., "0.5", "1.0")
+</ParamField>
+
+<ParamField path="cpuLimit" type="string" nullable>
+  CPU limit (e.g., "1.0", "2.0")
+</ParamField>
+
+<ParamField path="command" type="string" nullable>
+  Custom command to run in the container
+</ParamField>
+
+<ParamField path="args" type="array" nullable>
+  Command line arguments for the PostgreSQL server
+</ParamField>
+
+<ParamField path="externalPort" type="number" nullable>
+  External port to expose PostgreSQL
+</ParamField>
+
+## Save Environment Variables
+
+Update environment variables for the PostgreSQL database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.saveEnvironment \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "postgresId": "pg_abc123",
+    "env": "POSTGRES_MAX_CONNECTIONS=200\nPOSTGRES_SHARED_BUFFERS=256MB"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="postgresId" type="string" required>
+  ID of the PostgreSQL database
+</ParamField>
+
+<ParamField path="env" type="string" nullable>
+  Environment variables in KEY=VALUE format, separated by newlines
+</ParamField>
+
+## Save External Port
+
+Configure external port mapping for the PostgreSQL database.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.saveExternalPort \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "postgresId": "pg_abc123",
+    "externalPort": 5432
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="postgresId" type="string" required>
+  ID of the PostgreSQL database
+</ParamField>
+
+<ParamField path="externalPort" type="number" nullable required>
+  Port number to expose PostgreSQL externally. Set to null to remove external port mapping.
+</ParamField>
+
+## Change Status
+
+Manually update the application status of a PostgreSQL database.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.changeStatus \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "postgresId": "pg_abc123",
+    "applicationStatus": "done"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="postgresId" type="string" required>
+  ID of the PostgreSQL database
+</ParamField>
+
+<ParamField path="applicationStatus" type="string" required>
+  New status. Options: `idle`, `running`, `done`, `error`
+</ParamField>
+
+## Move PostgreSQL Database
+
+Move a PostgreSQL database to a different environment.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.move \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "postgresId": "pg_abc123",
+    "targetEnvironmentId": "env_789xyz"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="postgresId" type="string" required>
+  ID of the PostgreSQL database to move
+</ParamField>
+
+<ParamField path="targetEnvironmentId" type="string" required>
+  ID of the destination environment
+</ParamField>
+
+## Rebuild PostgreSQL Database
+
+Rebuild the PostgreSQL database container from scratch.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.rebuild \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "postgresId": "pg_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="postgresId" type="string" required>
+  ID of the PostgreSQL database to rebuild
+</ParamField>
+
+## Remove PostgreSQL Database
+
+Delete a PostgreSQL database and all associated resources, including backups and scheduled jobs.
+
+<Warning>
+  This action is irreversible. All database data and backups will be permanently deleted.
+</Warning>
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/postgres.remove \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "postgresId": "pg_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="postgresId" type="string" required>
+  ID of the PostgreSQL database to remove
+</ParamField>
+
+## Backup Operations
+
+For backup and restore operations, see the [Backup API](/api-reference/backup) documentation.
+
+- Create automated backups: `backup.create`
+- Manual backup: `backup.manualBackupPostgres`
+- Restore from backup: `backup.restoreBackupWithLogs`

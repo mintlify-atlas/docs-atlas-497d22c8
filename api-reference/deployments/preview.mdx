@@ -1,0 +1,294 @@
+---
+title: Preview Deployments API
+description: Manage preview deployments for pull requests and feature branches in Dokploy.
+---
+
+## Overview
+
+Preview deployments allow you to automatically deploy your application for each pull request or branch, making it easy to test changes before merging to production. Each preview deployment has its own isolated environment and URL.
+
+## Endpoints
+
+### List Preview Deployments
+
+Retrieve all preview deployments for a specific application.
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/previewDeployment.all?applicationId=app_abc123" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/previewDeployment.all?applicationId=app_abc123',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const previewDeployments = await response.json();
+```
+</CodeGroup>
+
+#### Query Parameters
+
+<ParamField query="applicationId" type="string" required>
+  The unique identifier of the application to retrieve preview deployments for.
+</ParamField>
+
+#### Response
+
+Returns an array of preview deployment objects.
+
+<ResponseField name="previewDeploymentId" type="string">
+  Unique identifier for the preview deployment.
+</ResponseField>
+
+<ResponseField name="applicationId" type="string">
+  Parent application ID.
+</ResponseField>
+
+<ResponseField name="branch" type="string">
+  Git branch name for this preview deployment.
+</ResponseField>
+
+<ResponseField name="pullRequestNumber" type="number">
+  Pull request number (if applicable).
+</ResponseField>
+
+<ResponseField name="domain" type="string">
+  Preview deployment URL.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current status: `building`, `running`, `error`, or `stopped`.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp of creation.
+</ResponseField>
+
+---
+
+### Get Preview Deployment
+
+Retrieve details of a specific preview deployment.
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/previewDeployment.one?previewDeploymentId=preview_xyz789" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/previewDeployment.one?previewDeploymentId=preview_xyz789',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const previewDeployment = await response.json();
+```
+</CodeGroup>
+
+#### Query Parameters
+
+<ParamField query="previewDeploymentId" type="string" required>
+  The unique identifier of the preview deployment to retrieve.
+</ParamField>
+
+#### Response
+
+Returns the preview deployment object with full details including application information.
+
+<ResponseField name="previewDeploymentId" type="string">
+  Preview deployment identifier.
+</ResponseField>
+
+<ResponseField name="application" type="object">
+  Associated application object including environment and project details.
+</ResponseField>
+
+<ResponseField name="branch" type="string">
+  Git branch name.
+</ResponseField>
+
+<ResponseField name="pullRequestNumber" type="number">
+  Pull request number.
+</ResponseField>
+
+<ResponseField name="domain" type="string">
+  Preview deployment domain.
+</ResponseField>
+
+<ResponseField name="domainId" type="string">
+  Associated domain ID.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current deployment status.
+</ResponseField>
+
+---
+
+### Redeploy Preview
+
+Trigger a rebuild of an existing preview deployment.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/previewDeployment.redeploy \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "previewDeploymentId": "preview_xyz789",
+    "title": "Manual rebuild",
+    "description": "Rebuilding after configuration change"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/previewDeployment.redeploy', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    previewDeploymentId: 'preview_xyz789',
+    title: 'Manual rebuild',
+    description: 'Rebuilding after configuration change'
+  })
+});
+
+const result = await response.json();
+```
+</CodeGroup>
+
+#### Request Body
+
+<ParamField body="previewDeploymentId" type="string" required>
+  The ID of the preview deployment to rebuild.
+</ParamField>
+
+<ParamField body="title" type="string">
+  Optional title for the deployment log. Defaults to "Rebuild Preview Deployment".
+</ParamField>
+
+<ParamField body="description" type="string">
+  Optional description for the deployment.
+</ParamField>
+
+#### Response
+
+Returns `true` if the redeploy was successfully queued.
+
+<Note>
+  The redeploy operation is queued and runs asynchronously. Check the deployment status using the deployments API to monitor progress.
+</Note>
+
+---
+
+### Delete Preview Deployment
+
+Permanently delete a preview deployment and stop its running containers.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/previewDeployment.delete \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "previewDeploymentId": "preview_xyz789"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/previewDeployment.delete', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    previewDeploymentId: 'preview_xyz789'
+  })
+});
+
+const result = await response.json();
+```
+</CodeGroup>
+
+#### Request Body
+
+<ParamField body="previewDeploymentId" type="string" required>
+  The ID of the preview deployment to delete.
+</ParamField>
+
+#### Response
+
+Returns `true` if the preview deployment was successfully deleted.
+
+<Warning>
+  Deleting a preview deployment is permanent. All containers, volumes, and associated resources will be removed.
+</Warning>
+
+## Preview Deployment Configuration
+
+Preview deployments inherit configuration from their parent application but can have specific overrides:
+
+### Environment Variables
+
+Applications can have separate `previewEnv` environment variables that are used only for preview deployments.
+
+### Build Configuration
+
+Preview deployments support custom build arguments and secrets:
+
+- `previewBuildArgs` - Build arguments specific to preview environments
+- `previewBuildSecrets` - Build secrets for preview deployments
+
+### Domain Configuration
+
+Preview deployments automatically generate unique domains based on:
+
+- `previewWildcard` - Domain pattern for preview deployments (e.g., `*.preview.example.com`)
+- `previewPort` - Port to expose the preview deployment on
+- `previewPath` - Optional path prefix for the preview deployment
+- `previewHttps` - Enable HTTPS for preview deployments
+- `previewCertificateType` - Certificate type: `letsencrypt`, `none`, or `custom`
+
+### Access Control
+
+<ParamField name="previewRequireCollaboratorPermissions" type="boolean">
+  When enabled, only users with collaborator permissions can trigger preview deployments.
+</ParamField>
+
+<ParamField name="previewLimit" type="number">
+  Maximum number of concurrent preview deployments allowed. Older deployments are automatically cleaned up when the limit is reached.
+</ParamField>
+
+### GitHub Labels
+
+<ParamField name="previewLabels" type="array">
+  GitHub labels required on a pull request to trigger preview deployment (e.g., `["preview", "needs-testing"]`).
+</ParamField>
+
+## Automatic Preview Deployment
+
+When configured on an application, Dokploy automatically:
+
+1. Creates a preview deployment when a pull request is opened
+2. Updates the preview when new commits are pushed
+3. Adds a comment to the pull request with the preview URL
+4. Cleans up the preview deployment when the pull request is closed or merged
+
+<Note>
+  Preview deployments require the application to be connected to a Git provider (GitHub, GitLab, Bitbucket, or Gitea) with webhook support.
+</Note>

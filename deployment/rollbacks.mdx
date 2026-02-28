@@ -1,0 +1,608 @@
+---
+title: Deployment Rollbacks
+description: Quickly revert to previous application versions when deployments fail or issues arise
+---
+
+Dokploy's rollback feature allows you to instantly revert your application to any previous deployment version, minimizing downtime when issues occur in production.
+
+## How Rollbacks Work
+
+Dokploy creates a versioned snapshot of each successful deployment, including:
+
+- Docker image with tag `v{version}`
+- Full application configuration
+- Environment variables
+- Build settings
+- Resource limits
+- Mounted volumes
+- Port configurations
+
+<Note>
+  Rollbacks restore the application state but do **not** revert database changes or external service modifications.
+</Note>
+
+## Enabling Rollbacks
+
+<Steps>
+  <Step title="Open Application Settings">
+    Navigate to your application in Dokploy.
+  </Step>
+
+  <Step title="Enable Rollback Feature">
+    Go to Settings and toggle "Rollback Active":
+    
+    ```yaml
+    Rollback Active: true ✅
+    ```
+  </Step>
+
+  <Step title="Optional: Configure Registry">
+    For persistent rollback storage, configure a rollback registry:
+
+    - **Docker Hub**: Store rollback images in Docker Hub
+    - **GitHub Container Registry**: Use GHCR for image storage
+    - **Custom Registry**: Any Docker-compatible registry
+
+    <Note>
+      Without a registry, rollback images are stored locally on the server.
+    </Note>
+  </Step>
+</Steps>
+
+## Rollback Process
+
+When rollbacks are enabled, each deployment:
+
+<Steps>
+  <Step title="Build Complete">
+    Application builds successfully and image is created.
+  </Step>
+
+  <Step title="Version Tagged">
+    Image is tagged with incremental version:
+    ```bash
+    myapp:v1
+    myapp:v2
+    myapp:v3
+    ```
+  </Step>
+
+  <Step title="Configuration Snapshot">
+    Full application context is saved:
+    ```json
+    {
+      "version": 3,
+      "image": "myapp:v3",
+      "env": "NODE_ENV=production\nPORT=3000",
+      "buildArgs": "BUILD_DATE=2024-01-15",
+      "memoryLimit": "512m",
+      "cpuLimit": "0.5",
+      "ports": [...],
+      "mounts": [...]
+    }
+    ```
+  </Step>
+
+  <Step title="Registry Push (Optional)">
+    If rollback registry is configured:
+    ```bash
+    docker tag myapp:v3 registry.example.com/myapp:v3
+    docker push registry.example.com/myapp:v3
+    ```
+  </Step>
+</Steps>
+
+## Performing a Rollback
+
+### Via UI
+
+<Steps>
+  <Step title="Open Deployments">
+    Navigate to the "Deployments" tab in your application.
+  </Step>
+
+  <Step title="View Deployment History">
+    See list of all deployments with rollback points:
+    
+    ```
+    v5 - 2 hours ago (Current) ✅
+    v4 - 1 day ago 🔄
+    v3 - 2 days ago 🔄
+    v2 - 3 days ago 🔄
+    v1 - 1 week ago 🔄
+    ```
+  </Step>
+
+  <Step title="Select Version">
+    Click the rollback icon next to the version you want to restore.
+  </Step>
+
+  <Step title="Confirm Rollback">
+    Review the rollback details and confirm:
+    
+    ```yaml
+    Rollback from: v5 → v3
+    Configuration: Restored
+    Image: myapp:v3
+    Downtime: ~10-30 seconds
+    ```
+  </Step>
+
+  <Step title="Automatic Deployment">
+    Dokploy immediately:
+    1. Pulls the rollback image (or uses local)
+    2. Updates service configuration
+    3. Performs rolling update
+    4. Verifies health checks
+  </Step>
+</Steps>
+
+### Via API
+
+```bash
+curl -X POST https://dokploy.example.com/api/rollback \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "rollbackId": "rollback_abc123"
+  }'
+```
+
+## What Gets Rolled Back
+
+<Tabs>
+  <Tab title="Included">
+    **✅ Rolled back to previous state:**
+
+    - Application code (Docker image)
+    - Environment variables
+    - Build arguments and secrets
+    - CPU and memory limits
+    - Custom commands
+    - Port mappings
+    - Volume mount configurations
+    - Network settings
+    - Health check settings
+    - Replica count
+  </Tab>
+
+  <Tab title="Not Included">
+    **❌ NOT automatically rolled back:**
+
+    - Volume data (databases, uploaded files)
+    - External service state (S3, third-party APIs)
+    - Database migrations
+    - DNS records
+    - SSL certificates
+    - Domain configurations
+
+    <Warning>
+      Always handle data migrations separately. Rollbacks restore code, not data.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Rollback Registry
+
+Configure a registry to store rollback images for long-term retention:
+
+<Tabs>
+  <Tab title="Docker Hub">
+    ```yaml
+    Registry Type: Docker Hub
+    Username: myusername
+    Password: <token>
+    ```
+
+    Images are pushed as:
+    ```
+    docker.io/myusername/myapp:v1
+    docker.io/myusername/myapp:v2
+    ```
+  </Tab>
+
+  <Tab title="GitHub Container Registry">
+    ```yaml
+    Registry Type: Custom
+    Registry URL: ghcr.io
+    Username: myusername
+    Password: <github-token>
+    Image Prefix: ghcr.io/myorg
+    ```
+
+    Images are pushed as:
+    ```
+    ghcr.io/myorg/myapp:v1
+    ghcr.io/myorg/myapp:v2
+    ```
+  </Tab>
+
+  <Tab title="Custom Registry">
+    ```yaml
+    Registry Type: Custom
+    Registry URL: registry.example.com
+    Username: admin
+    Password: <password>
+    Image Prefix: registry.example.com/apps
+    ```
+
+    Images are pushed as:
+    ```
+    registry.example.com/apps/myapp:v1
+    registry.example.com/apps/myapp:v2
+    ```
+  </Tab>
+
+  <Tab title="Local Only">
+    No registry configured:
+    
+    ```yaml
+    Rollback Registry: None
+    ```
+
+    Images stored only on the server:
+    ```bash
+    myapp:v1 (local)
+    myapp:v2 (local)
+    ```
+
+    <Warning>
+      Local-only rollbacks are lost if the server is destroyed or rebuilt.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Managing Rollback Points
+
+### Viewing Rollback History
+
+Each deployment shows:
+
+```
+┌─────────────────────────────────────────────────┐
+│ Version 5 (Current)                              │
+│ Deployed: 2 hours ago                            │
+│ Image: myapp:v5                                  │
+│ Status: Running ✅                               │
+│ Actions: [View Logs] [Rollback Available: v4]   │
+└─────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────┐
+│ Version 4                                        │
+│ Deployed: 1 day ago                              │
+│ Image: myapp:v4                                  │
+│ Rollback: [Restore to v4] [Delete]              │
+└─────────────────────────────────────────────────┘
+```
+
+### Deleting Rollback Points
+
+Remove old rollback versions to free up storage:
+
+<Steps>
+  <Step title="Open Deployments">
+    View deployment history in your application.
+  </Step>
+
+  <Step title="Delete Rollback">
+    Click delete icon next to the rollback version.
+  </Step>
+
+  <Step title="Confirm Deletion">
+    Dokploy removes:
+    ```bash
+    - Docker image (myapp:v3)
+    - Configuration snapshot
+    - Registry image (if configured)
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  Deleted rollback points cannot be recovered. Keep at least 2-3 recent versions.
+</Warning>
+
+## Zero-Downtime Rollbacks
+
+Dokploy performs rolling updates during rollbacks:
+
+<Steps>
+  <Step title="Pull Image">
+    Download rollback image from registry or use local cache:
+    ```bash
+    docker pull myapp:v3
+    ```
+  </Step>
+
+  <Step title="Start New Container">
+    Create container with rollback configuration:
+    ```bash
+    docker service update \
+      --image myapp:v3 \
+      --update-parallelism 1 \
+      --update-delay 10s \
+      myapp
+    ```
+  </Step>
+
+  <Step title="Health Check">
+    Wait for new container to pass health checks:
+    ```bash
+    HTTP GET /health → 200 OK ✅
+    ```
+  </Step>
+
+  <Step title="Remove Old Container">
+    Stop and remove the failed version:
+    ```bash
+    docker service update complete
+    Old containers removed
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  Rolling updates ensure your application stays available during rollbacks.
+</Note>
+
+## Rollback Scenarios
+
+<AccordionGroup>
+  <Accordion title="Critical Bug Deployed">
+    **Situation**: New deployment introduced a critical bug.
+
+    **Action**:
+    1. Identify last known good version
+    2. Click rollback to that version
+    3. Application reverts in ~30 seconds
+    4. Fix bug in development
+    5. Deploy fixed version
+  </Accordion>
+
+  <Accordion title="Performance Degradation">
+    **Situation**: New deployment causes performance issues.
+
+    **Action**:
+    1. Monitor metrics and confirm regression
+    2. Rollback to previous version
+    3. Investigate performance issues locally
+    4. Optimize and redeploy
+  </Accordion>
+
+  <Accordion title="Failed Migration">
+    **Situation**: Database migration fails mid-deployment.
+
+    **Action**:
+    1. Rollback application code
+    2. **Manually** rollback database migration:
+       ```bash
+       npm run migrate:rollback
+       rails db:rollback
+       ```
+    3. Fix migration script
+    4. Test migration locally
+    5. Deploy with corrected migration
+
+    <Warning>
+      Dokploy rollbacks do NOT automatically revert database changes.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Configuration Error">
+    **Situation**: Wrong environment variable deployed.
+
+    **Action**:
+    1. Rollback to restore previous environment variables
+    2. Update environment variables in Dokploy
+    3. Redeploy or update service:
+       ```bash
+       docker service update --force myapp
+       ```
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Rollback Registry" icon="database">
+    Configure external registry for persistence:
+    ```yaml
+    ✅ Registry: ghcr.io
+    ❌ Local only
+    ```
+  </Card>
+
+  <Card title="Keep Recent Versions" icon="clock">
+    Maintain 3-5 recent rollback points:
+    ```bash
+    v5 (current)
+    v4 (1 day old)   ← keep
+    v3 (3 days old)  ← keep
+    v2 (1 week old)  ← keep
+    v1 (2 weeks old) → delete
+    ```
+  </Card>
+
+  <Card title="Test Rollbacks" icon="flask">
+    Periodically test rollback process:
+    ```bash
+    1. Deploy to staging
+    2. Perform rollback
+    3. Verify functionality
+    4. Document process
+    ```
+  </Card>
+
+  <Card title="Monitor After Rollback" icon="chart-line">
+    Watch metrics post-rollback:
+    ```bash
+    - Error rates
+    - Response times
+    - Resource usage
+    - User reports
+    ```
+  </Card>
+</CardGroup>
+
+## Database Rollback Strategy
+
+Since Dokploy doesn't automatically rollback databases, implement a migration strategy:
+
+<Tabs>
+  <Tab title="Reversible Migrations">
+    Write migrations that can be rolled back:
+
+    ```javascript
+    // migrations/001_add_users_table.js
+    exports.up = async (db) => {
+      await db.schema.createTable('users', (table) => {
+        table.increments('id');
+        table.string('email');
+      });
+    };
+
+    exports.down = async (db) => {
+      await db.schema.dropTable('users');
+    };
+    ```
+
+    Rollback command:
+    ```bash
+    npm run migrate:down
+    ```
+  </Tab>
+
+  <Tab title="Backup Before Deploy">
+    Always backup before deploying:
+
+    ```bash
+    # Before deployment
+    docker exec postgres pg_dump mydb > backup.sql
+
+    # If rollback needed
+    docker exec -i postgres psql mydb < backup.sql
+    ```
+  </Tab>
+
+  <Tab title="Blue-Green Databases">
+    Use separate databases for major versions:
+
+    ```yaml
+    Version 1: mydb_v1
+    Version 2: mydb_v2
+
+    Rollback: Switch connection to mydb_v1
+    ```
+  </Tab>
+</Tabs>
+
+## Troubleshooting
+
+### Rollback Image Not Found
+
+```bash
+Error: Image myapp:v3 not found
+
+Solutions:
+1. Check if image exists locally:
+   docker images | grep myapp
+
+2. Check registry:
+   docker pull registry.example.com/myapp:v3
+
+3. If image was deleted:
+   ❌ Cannot rollback to this version
+   ✅ Choose different version
+```
+
+### Rollback Fails to Start
+
+<Steps>
+  <Step title="Check Compatibility">
+    Ensure rollback version is compatible:
+    ```bash
+    # Check dependencies
+    - Database schema version
+    - External API versions
+    - Required services
+    ```
+  </Step>
+
+  <Step title="Review Logs">
+    Check container startup logs:
+    ```bash
+    docker service logs myapp
+    ```
+  </Step>
+
+  <Step title="Verify Configuration">
+    Ensure rollback configuration is valid:
+    ```yaml
+    - Environment variables
+    - Volume mounts
+    - Network settings
+    ```
+  </Step>
+</Steps>
+
+### Registry Push Failures
+
+```bash
+Error: Failed to push rollback image to registry
+
+Solutions:
+1. Verify credentials:
+   docker login registry.example.com
+
+2. Check network connectivity:
+   ping registry.example.com
+
+3. Verify permissions:
+   - Registry write access
+   - Storage quota
+```
+
+## Rollback vs. Redeploy
+
+<Tabs>
+  <Tab title="Rollback">
+    **Use when**: Recent deployment failed
+
+    **Process**:
+    - Instant (uses existing image)
+    - No build required
+    - Restores exact previous state
+    - ~30 seconds downtime
+
+    **Command**:
+    ```bash
+    Rollback to v3
+    ```
+  </Tab>
+
+  <Tab title="Redeploy">
+    **Use when**: Need to rebuild current version
+
+    **Process**:
+    - Rebuilds from source
+    - Fresh dependencies
+    - Creates new image
+    - ~2-10 minutes build time
+
+    **Command**:
+    ```bash
+    Redeploy current version
+    ```
+  </Tab>
+</Tabs>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Preview Deployments" icon="eye" href="/deployment/preview-deployments">
+    Test changes before production
+  </Card>
+  <Card title="Environment Variables" icon="key" href="/deployment/environment-variables">
+    Manage application configuration
+  </Card>
+</CardGroup>

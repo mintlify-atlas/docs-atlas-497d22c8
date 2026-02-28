@@ -1,0 +1,411 @@
+---
+title: MongoDB
+description: API endpoints for managing MongoDB databases in Dokploy
+---
+
+## Overview
+
+The MongoDB API allows you to create, manage, deploy, and monitor MongoDB database instances. MongoDB databases run as Docker containers with support for replica sets, automated backups, and external port configuration.
+
+## Create MongoDB Database
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.create \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "production-mongo",
+    "appName": "prod-mongo",
+    "databaseUser": "admin",
+    "databasePassword": "securePassword123!",
+    "dockerImage": "mongo:15",
+    "environmentId": "env_123456",
+    "replicaSets": false,
+    "description": "Production MongoDB database"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "mongoId": "mongo_abc123",
+  "name": "production-mongo",
+  "appName": "prod-mongo",
+  "databaseUser": "admin",
+  "dockerImage": "mongo:15",
+  "replicaSets": false,
+  "applicationStatus": "idle",
+  "createdAt": "2024-02-28T12:00:00Z"
+}
+```
+</ResponseExample>
+
+### Request Body
+
+<ParamField path="name" type="string" required>
+  Display name for the MongoDB database (minimum 1 character)
+</ParamField>
+
+<ParamField path="appName" type="string" required>
+  Unique application name used for Docker container naming (minimum 1 character)
+</ParamField>
+
+<ParamField path="databaseUser" type="string" required>
+  Username for database authentication (minimum 1 character)
+</ParamField>
+
+<ParamField path="databasePassword" type="string" required>
+  Password for database authentication. Must match pattern: `^[a-zA-Z0-9@#%^&*()_+\-=[\]{}|;:,.<>?~`]*$`
+</ParamField>
+
+<ParamField path="environmentId" type="string" required>
+  ID of the environment where the database will be deployed
+</ParamField>
+
+<ParamField path="dockerImage" type="string" default="mongo:15">
+  Docker image to use for MongoDB (e.g., mongo:15, mongo:7, mongo:6)
+</ParamField>
+
+<ParamField path="replicaSets" type="boolean" default={false} nullable>
+  Enable MongoDB replica sets for high availability
+</ParamField>
+
+<ParamField path="description" type="string" nullable>
+  Optional description for the database instance
+</ParamField>
+
+<ParamField path="serverId" type="string" nullable>
+  ID of the server where the database should be deployed (required in cloud environments)
+</ParamField>
+
+## Get MongoDB Database
+
+Retrieve details about a specific MongoDB database instance.
+
+<RequestExample>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/mongo.one?mongoId=mongo_abc123" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+</RequestExample>
+
+### Query Parameters
+
+<ParamField query="mongoId" type="string" required>
+  Unique identifier of the MongoDB database
+</ParamField>
+
+## Deploy MongoDB Database
+
+Deploy or redeploy a MongoDB database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.deploy \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mongoId": "mongo_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mongoId" type="string" required>
+  ID of the MongoDB database to deploy
+</ParamField>
+
+## Start MongoDB Database
+
+Start a stopped MongoDB database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.start \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mongoId": "mongo_abc123"
+  }'
+```
+</RequestExample>
+
+## Stop MongoDB Database
+
+Stop a running MongoDB database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.stop \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mongoId": "mongo_abc123"
+  }'
+```
+</RequestExample>
+
+## Reload MongoDB Database
+
+Reload (restart) a MongoDB database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.reload \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mongoId": "mongo_abc123",
+    "appName": "prod-mongo"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mongoId" type="string" required>
+  ID of the MongoDB database to reload
+</ParamField>
+
+<ParamField path="appName" type="string" required>
+  Application name of the MongoDB database (minimum 1 character)
+</ParamField>
+
+## Update MongoDB Database
+
+Update MongoDB database configuration, including credentials, resources, and Docker image.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.update \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mongoId": "mongo_abc123",
+    "name": "production-mongo-updated",
+    "databasePassword": "newSecurePassword456!",
+    "replicaSets": true,
+    "memoryLimit": "2g",
+    "cpuLimit": "1.5"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mongoId" type="string" required>
+  ID of the MongoDB database to update (minimum 1 character)
+</ParamField>
+
+<ParamField path="name" type="string">
+  Updated display name (minimum 1 character)
+</ParamField>
+
+<ParamField path="appName" type="string">
+  Updated application name (minimum 1 character)
+</ParamField>
+
+<ParamField path="databaseUser" type="string">
+  Updated database username (minimum 1 character)
+</ParamField>
+
+<ParamField path="databasePassword" type="string">
+  Updated database password
+</ParamField>
+
+<ParamField path="dockerImage" type="string" default="mongo:15">
+  Updated Docker image version
+</ParamField>
+
+<ParamField path="replicaSets" type="boolean" nullable>
+  Enable or disable MongoDB replica sets
+</ParamField>
+
+<ParamField path="memoryReservation" type="string" nullable>
+  Memory reservation (e.g., "512m", "1g")
+</ParamField>
+
+<ParamField path="memoryLimit" type="string" nullable>
+  Memory limit (e.g., "1g", "2g")
+</ParamField>
+
+<ParamField path="cpuReservation" type="string" nullable>
+  CPU reservation (e.g., "0.5", "1.0")
+</ParamField>
+
+<ParamField path="cpuLimit" type="string" nullable>
+  CPU limit (e.g., "1.0", "2.0")
+</ParamField>
+
+<ParamField path="command" type="string" nullable>
+  Custom command to run in the container
+</ParamField>
+
+<ParamField path="args" type="array" nullable>
+  Command line arguments for the MongoDB server
+</ParamField>
+
+<ParamField path="externalPort" type="number" nullable>
+  External port to expose MongoDB
+</ParamField>
+
+## Save Environment Variables
+
+Update environment variables for the MongoDB database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.saveEnvironment \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mongoId": "mongo_abc123",
+    "env": "MONGO_INITDB_DATABASE=myapp\nMONGO_MAX_CONNECTIONS=500"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mongoId" type="string" required>
+  ID of the MongoDB database
+</ParamField>
+
+<ParamField path="env" type="string" nullable>
+  Environment variables in KEY=VALUE format, separated by newlines
+</ParamField>
+
+## Save External Port
+
+Configure external port mapping for the MongoDB database.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.saveExternalPort \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mongoId": "mongo_abc123",
+    "externalPort": 27017
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mongoId" type="string" required>
+  ID of the MongoDB database
+</ParamField>
+
+<ParamField path="externalPort" type="number" nullable required>
+  Port number to expose MongoDB externally. Set to null to remove external port mapping.
+</ParamField>
+
+## Change Status
+
+Manually update the application status of a MongoDB database.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.changeStatus \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mongoId": "mongo_abc123",
+    "applicationStatus": "done"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mongoId" type="string" required>
+  ID of the MongoDB database
+</ParamField>
+
+<ParamField path="applicationStatus" type="string" required>
+  New status. Options: `idle`, `running`, `done`, `error`
+</ParamField>
+
+## Move MongoDB Database
+
+Move a MongoDB database to a different environment.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.move \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mongoId": "mongo_abc123",
+    "targetEnvironmentId": "env_789xyz"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mongoId" type="string" required>
+  ID of the MongoDB database to move
+</ParamField>
+
+<ParamField path="targetEnvironmentId" type="string" required>
+  ID of the destination environment
+</ParamField>
+
+## Rebuild MongoDB Database
+
+Rebuild the MongoDB database container from scratch.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.rebuild \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mongoId": "mongo_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mongoId" type="string" required>
+  ID of the MongoDB database to rebuild
+</ParamField>
+
+## Remove MongoDB Database
+
+Delete a MongoDB database and all associated resources, including backups and scheduled jobs.
+
+<Warning>
+  This action is irreversible. All database data and backups will be permanently deleted.
+</Warning>
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mongo.remove \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mongoId": "mongo_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mongoId" type="string" required>
+  ID of the MongoDB database to remove
+</ParamField>
+
+## Backup Operations
+
+For backup and restore operations, see the [Backup API](/api-reference/backup) documentation.
+
+- Create automated backups: `backup.create`
+- Manual backup: `backup.manualBackupMongo`
+- Restore from backup: `backup.restoreBackupWithLogs`

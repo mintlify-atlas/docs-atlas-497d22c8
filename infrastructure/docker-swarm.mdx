@@ -1,0 +1,547 @@
+---
+title: Docker Swarm Clustering
+description: Scale applications across multiple nodes with Docker Swarm orchestration and cluster management
+---
+
+Dokploy leverages Docker Swarm for container orchestration, enabling you to deploy and scale applications across multiple nodes in a cluster.
+
+## Swarm Architecture
+
+Docker Swarm provides native clustering capabilities for Docker:
+
+<CardGroup cols={2}>
+  <Card title="Manager Nodes" icon="crown">
+    Control the cluster, maintain state, and schedule services across worker nodes.
+  </Card>
+  <Card title="Worker Nodes" icon="server">
+    Execute tasks and run containerized applications as assigned by managers.
+  </Card>
+</CardGroup>
+
+## Swarm Initialization
+
+When setting up a deploy server, Dokploy automatically initializes Docker Swarm:
+
+```bash
+# Automatic IP detection and Swarm initialization
+get_ip() {
+  # Try IPv4 first
+  ip=$(curl -4s --connect-timeout 5 https://ifconfig.io 2>/dev/null)
+  
+  # Fallback to IPv6 if needed
+  if [ -z "$ip" ]; then
+    ip=$(curl -6s --connect-timeout 5 https://ifconfig.io 2>/dev/null)
+  fi
+  
+  echo "$ip"
+}
+
+advertise_addr=$(get_ip)
+docker swarm init --advertise-addr $advertise_addr
+```
+
+<Info>
+Dokploy automatically detects whether to use IPv4 or IPv6 based on server network configuration.
+</Info>
+
+### Swarm Validation
+
+Check if a server is already part of a Swarm:
+
+```bash
+if docker info | grep -q 'Swarm: active'; then
+  echo "Already part of a Docker Swarm"
+fi
+```
+
+## Node Management
+
+### Viewing Cluster Nodes
+
+Retrieve all nodes in the cluster:
+
+```typescript
+const nodes = await getNodes(serverId);
+```
+
+Each node includes:
+- Node ID
+- Hostname
+- Role (manager/worker)
+- Availability (active/pause/drain)
+- Status (ready/down)
+- Manager status
+- Platform information
+
+### Adding Worker Nodes
+
+<Steps>
+
+<Step title="Get Worker Join Token">
+Retrieve the join command with worker token:
+
+```typescript
+const { command, version } = await addWorker(serverId);
+// Returns: "docker swarm join --token SWMTKN-1-xxx... 192.168.1.100:2377"
+```
+</Step>
+
+<Step title="Execute on New Node">
+Run the join command on the machine you want to add as a worker:
+
+```bash
+docker swarm join --token SWMTKN-1-xxx... 192.168.1.100:2377
+```
+</Step>
+
+<Step title="Verify Node Joined">
+Check the node appears in the cluster:
+
+```bash
+docker node ls
+```
+</Step>
+
+</Steps>
+
+### Adding Manager Nodes
+
+For high availability, add additional manager nodes:
+
+<Steps>
+
+<Step title="Get Manager Join Token">
+```typescript
+const { command, version } = await addManager(serverId);
+// Returns: "docker swarm join --token SWMTKN-1-yyy... 192.168.1.100:2377"
+```
+</Step>
+
+<Step title="Join as Manager">
+Execute the command on the new manager node:
+
+```bash
+docker swarm join --token SWMTKN-1-yyy... 192.168.1.100:2377
+```
+</Step>
+
+</Steps>
+
+<Warning>
+Maintain an odd number of manager nodes (1, 3, 5, or 7) to ensure proper quorum for cluster decisions.
+</Warning>
+
+### Removing Nodes
+
+Safely remove nodes from the cluster:
+
+```typescript
+await removeWorker(nodeId, serverId);
+```
+
+The removal process:
+
+1. **Drains** the node (stops accepting new tasks)
+2. **Removes** the node from the cluster
+
+```bash
+# Executed automatically
+docker node update --availability drain <nodeId>
+docker node rm <nodeId> --force
+```
+
+<Note>
+Draining ensures running tasks are gracefully migrated to other nodes before removal.
+</Note>
+
+## Service Deployment
+
+### Creating Swarm Services
+
+Dokploy deploys applications as Docker Swarm services for orchestration:
+
+```typescript
+const settings: CreateServiceOptions = {
+  Name: appName,
+  TaskTemplate: {
+    ContainerSpec: {
+      Image: imageName,
+      Env: environmentVariables,
+      Mounts: volumeMounts
+    },
+    Networks: [{ Target: "dokploy-network" }],
+    Placement: {
+      Constraints: ["node.role==manager"]
+    }
+  },
+  Mode: {
+    Replicated: {
+      Replicas: 3
+    }
+  },
+  EndpointSpec: {
+    Ports: [{
+      TargetPort: 3000,
+      PublishedPort: 3000,
+      PublishMode: "host",
+      Protocol: "tcp"
+    }]
+  }
+};
+```
+
+### Placement Constraints
+
+Control where services run using constraints:
+
+<CodeGroup>
+```typescript Manager Nodes Only
+Placement: {
+  Constraints: ["node.role==manager"]
+}
+```
+
+```typescript Worker Nodes Only
+Placement: {
+  Constraints: ["node.role==worker"]
+}
+```
+
+```typescript Specific Node
+Placement: {
+  Constraints: ["node.hostname==prod-server-1"]
+}
+```
+
+```typescript Multiple Constraints
+Placement: {
+  Constraints: [
+    "node.role==worker",
+    "node.labels.environment==production"
+  ]
+}
+```
+</CodeGroup>
+
+### Service Scaling
+
+Scale services across the cluster:
+
+```typescript
+Mode: {
+  Replicated: {
+    Replicas: 5  // Run 5 instances across cluster
+  }
+}
+```
+
+Or use global mode to run one instance per node:
+
+```typescript
+Mode: {
+  Global: {}
+}
+```
+
+## Traefik with Swarm
+
+Dokploy deploys Traefik as a Swarm service for load balancing:
+
+```typescript
+const settings: CreateServiceOptions = {
+  Name: "dokploy-traefik",
+  TaskTemplate: {
+    ContainerSpec: {
+      Image: "traefik:v3.6.7",
+      Mounts: [
+        {
+          Type: "bind",
+          Source: "/etc/dokploy/traefik/traefik.yml",
+          Target: "/etc/traefik/traefik.yml"
+        },
+        {
+          Type: "bind",
+          Source: "/var/run/docker.sock",
+          Target: "/var/run/docker.sock"
+        }
+      ]
+    },
+    Networks: [{ Target: "dokploy-network" }],
+    Placement: {
+      Constraints: ["node.role==manager"]
+    }
+  },
+  EndpointSpec: {
+    Ports: [
+      {
+        TargetPort: 80,
+        PublishedPort: 80,
+        PublishMode: "host",
+        Protocol: "tcp"
+      },
+      {
+        TargetPort: 443,
+        PublishedPort: 443,
+        PublishMode: "host",
+        Protocol: "tcp"
+      },
+      {
+        TargetPort: 443,
+        PublishedPort: 443,
+        PublishMode: "host",
+        Protocol: "udp"  // HTTP/3
+      }
+    ]
+  }
+};
+```
+
+<Info>
+Traefik runs on manager nodes and automatically discovers services across the entire Swarm cluster.
+</Info>
+
+## Networking
+
+### Overlay Network
+
+Dokploy creates an overlay network for cross-node communication:
+
+```bash
+docker network create \
+  --driver overlay \
+  --attachable \
+  dokploy-network
+```
+
+**Key Features**:
+- **Overlay Driver**: Enables multi-host networking
+- **Attachable**: Allows standalone containers to connect
+- **Automatic Encryption**: Optional encryption for sensitive data
+
+### Service Discovery
+
+Services can communicate using DNS:
+
+```bash
+# Service name becomes DNS hostname
+curl http://my-service:3000
+
+# Tasks can be addressed individually
+curl http://my-service.1:3000
+```
+
+## Container Queries in Swarm
+
+### Service Containers
+
+Retrieve containers for a Swarm service:
+
+```typescript
+const containers = await getServiceContainersByAppName(
+  appName,
+  serverId
+);
+```
+
+### Stack Containers
+
+Get all containers in a stack deployment:
+
+```typescript
+const containers = await getStackContainersByAppName(
+  appName,
+  serverId
+);
+```
+
+### Application Labels
+
+Query containers by Dokploy labels:
+
+```typescript
+const containers = await getContainersByAppLabel(
+  appName,
+  "swarm",  // Specify swarm type
+  serverId
+);
+```
+
+## Service Updates
+
+Update running services without downtime:
+
+```typescript
+const service = docker.getService(appName);
+const inspect = await service.inspect();
+
+await service.update({
+  version: parseInt(inspect.Version.Index),
+  ...newSettings,
+  TaskTemplate: {
+    ...newSettings.TaskTemplate,
+    ForceUpdate: inspect.Spec.TaskTemplate.ForceUpdate + 1
+  }
+});
+```
+
+<Note>
+Incrementing `ForceUpdate` forces a rolling update even if configuration hasn't changed.
+</Note>
+
+## Rolling Updates
+
+Swarm automatically performs rolling updates:
+
+1. Stop old task on one node
+2. Start new task with updated configuration
+3. Wait for health check to pass
+4. Repeat for next node
+
+This ensures zero-downtime deployments.
+
+## High Availability
+
+### Manager Quorum
+
+Maintain cluster consensus with proper manager count:
+
+| Managers | Fault Tolerance | Recommended For |
+|----------|-----------------|------------------|
+| 1        | 0               | Development      |
+| 3        | 1               | Small Production |
+| 5        | 2               | Large Production |
+| 7        | 3               | Enterprise       |
+
+<Warning>
+Never use an even number of managers (2, 4, 6) as it doesn't improve fault tolerance and can cause split-brain scenarios.
+</Warning>
+
+### Service Restart Policies
+
+Configure automatic restart behavior:
+
+```typescript
+TaskTemplate: {
+  RestartPolicy: {
+    Condition: "on-failure",
+    Delay: 5000000000,  // 5 seconds in nanoseconds
+    MaxAttempts: 3
+  }
+}
+```
+
+## Monitoring Swarm Services
+
+Dokploy's monitoring service tracks Swarm services:
+
+```typescript
+metricsConfig: {
+  containers: {
+    refreshRate: 60,
+    services: {
+      include: ["my-swarm-service"],
+      exclude: []
+    }
+  }
+}
+```
+
+<Info>
+When monitoring Docker Compose or Swarm stacks, use the `-p` flag to properly identify all services within the stack.
+</Info>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Node Distribution">
+    - Spread manager nodes across different availability zones
+    - Use at least 3 manager nodes for production
+    - Keep critical services on manager nodes
+    - Distribute worker nodes for load balancing
+  </Accordion>
+
+  <Accordion title="Resource Allocation">
+    - Set resource reservations for critical services
+    - Define resource limits to prevent overconsumption
+    - Use node labels for heterogeneous clusters
+    - Monitor node resource utilization
+  </Accordion>
+
+  <Accordion title="Network Design">
+    - Use overlay networks for multi-host communication
+    - Enable encryption for sensitive traffic
+    - Implement proper firewall rules (port 2377)
+    - Use host mode publishing for Traefik
+  </Accordion>
+
+  <Accordion title="Service Configuration">
+    - Use rolling updates for zero-downtime deployments
+    - Configure health checks for all services
+    - Set appropriate restart policies
+    - Implement placement constraints strategically
+  </Accordion>
+
+  <Accordion title="Backup and Recovery">
+    - Regular backups of Swarm state on manager nodes
+    - Document cluster topology
+    - Test disaster recovery procedures
+    - Maintain quorum during maintenance
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+### Node Not Joining
+
+**Problem**: Node fails to join the Swarm
+
+**Solutions**:
+- Verify port 2377 is open on manager nodes
+- Check network connectivity between nodes
+- Ensure token hasn't expired
+- Verify Docker is running on both nodes
+- Check for firewall blocking connections
+
+### Service Not Starting
+
+**Problem**: Service tasks fail to start
+
+**Solutions**:
+- Check service logs: `docker service logs <service>`
+- Verify image is accessible on all nodes
+- Check placement constraints are satisfiable
+- Ensure sufficient resources available
+- Review service configuration
+
+### Split-Brain Scenario
+
+**Problem**: Manager nodes lose quorum
+
+**Solutions**:
+- Check network connectivity between managers
+- Verify time synchronization (NTP)
+- Ensure odd number of managers
+- Review manager node status
+- Force new cluster if necessary (last resort)
+
+### Service Not Updating
+
+**Problem**: Service update doesn't take effect
+
+**Solutions**:
+- Increment `ForceUpdate` counter
+- Check service version number
+- Verify no deployment conflicts
+- Review update logs
+- Try manual service removal and recreation
+
+### Network Issues
+
+**Problem**: Services can't communicate
+
+**Solutions**:
+- Verify overlay network exists: `docker network ls`
+- Check service network configuration
+- Ensure both services on same network
+- Test DNS resolution within containers
+- Review network firewall rules

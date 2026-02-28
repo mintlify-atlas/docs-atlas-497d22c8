@@ -1,0 +1,672 @@
+---
+title: 'Volume and Mount Management'
+description: 'Configure persistent storage with volumes, bind mounts, and file mounts'
+---
+
+## Overview
+
+Dokploy provides comprehensive storage management through three mount types: volumes, bind mounts, and file mounts. These enable persistent data storage, configuration injection, and shared storage across containers.
+
+## Mount Types
+
+Dokploy supports three types of mounts, each suited for different use cases:
+
+<CardGroup cols={3}>
+  <Card title="Volume" icon="database">
+    Docker-managed named volumes for persistent data.
+    
+    **Best for**: Databases, uploads, application state
+  </Card>
+  
+  <Card title="Bind Mount" icon="folder">
+    Direct host filesystem paths mounted into containers.
+    
+    **Best for**: Development, logs, shared configs
+  </Card>
+  
+  <Card title="File Mount" icon="file">
+    Individual configuration files injected from Dokploy.
+    
+    **Best for**: Config files, secrets, certificates
+  </Card>
+</CardGroup>
+
+## Supported Services
+
+Mounts can be attached to any service type:
+
+- Applications
+- Compose services
+- PostgreSQL databases
+- MySQL databases
+- MariaDB databases
+- MongoDB databases
+- Redis instances
+
+## Creating Mounts
+
+<Steps>
+  <Step title="Navigate to service">
+    Open your application or database service.
+  </Step>
+  
+  <Step title="Access mounts section">
+    Click on the **Mounts** or **Storage** tab.
+  </Step>
+  
+  <Step title="Add mount">
+    Click **Add Mount** and select the mount type.
+  </Step>
+  
+  <Step title="Configure mount">
+    Fill in the required fields based on mount type.
+  </Step>
+  
+  <Step title="Save and redeploy">
+    Save the configuration and restart the service for changes to take effect.
+  </Step>
+</Steps>
+
+## Volume Mounts
+
+Docker volumes provide persistent storage managed by Docker.
+
+### Creating a Volume Mount
+
+```typescript
+{
+  type: "volume",
+  volumeName: "postgres_data",
+  mountPath: "/var/lib/postgresql/data",
+  serviceType: "postgres",
+  serviceId: "postgres-123"
+}
+```
+
+<Tabs>
+  <Tab title="Database Data">
+    Store database files persistently:
+    
+    ```typescript
+    // PostgreSQL
+    {
+      type: "volume",
+      volumeName: "postgres_data",
+      mountPath: "/var/lib/postgresql/data"
+    }
+    
+    // MySQL
+    {
+      type: "volume",
+      volumeName: "mysql_data",
+      mountPath: "/var/lib/mysql"
+    }
+    
+    // MongoDB
+    {
+      type: "volume",
+      volumeName: "mongo_data",
+      mountPath: "/data/db"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Application Uploads">
+    Persist user-uploaded files:
+    
+    ```typescript
+    {
+      type: "volume",
+      volumeName: "app_uploads",
+      mountPath: "/app/public/uploads"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Cache Data">
+    Store cache files:
+    
+    ```typescript
+    {
+      type: "volume",
+      volumeName: "redis_data",
+      mountPath: "/data"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Volume Management
+
+Volumes are Docker-managed and persist beyond container lifecycle:
+
+```bash
+# List volumes
+docker volume ls
+
+# Inspect volume
+docker volume inspect postgres_data
+
+# View volume location
+docker volume inspect postgres_data | grep Mountpoint
+
+# Backup volume
+docker run --rm -v postgres_data:/data -v $(pwd):/backup \
+  alpine tar czf /backup/postgres_data.tar.gz /data
+
+# Restore volume
+docker run --rm -v postgres_data:/data -v $(pwd):/backup \
+  alpine tar xzf /backup/postgres_data.tar.gz -C /
+```
+
+<Warning>
+  Deleting a service does not automatically delete its volumes. Clean up unused volumes manually to free disk space.
+</Warning>
+
+## Bind Mounts
+
+Bind mounts link host filesystem paths directly into containers.
+
+### Creating a Bind Mount
+
+```typescript
+{
+  type: "bind",
+  hostPath: "/opt/dokploy/app-data",
+  mountPath: "/app/data",
+  serviceType: "application",
+  serviceId: "app-456"
+}
+```
+
+<Tabs>
+  <Tab title="Shared Configuration">
+    Share config files across containers:
+    
+    ```typescript
+    {
+      type: "bind",
+      hostPath: "/etc/dokploy/config",
+      mountPath: "/app/config"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Log Files">
+    Write logs to host for analysis:
+    
+    ```typescript
+    {
+      type: "bind",
+      hostPath: "/var/log/myapp",
+      mountPath: "/app/logs"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Development">
+    Live code reloading during development:
+    
+    ```typescript
+    {
+      type: "bind",
+      hostPath: "/home/user/project/src",
+      mountPath: "/app/src"
+    }
+    ```
+    
+    <Note>
+      Bind mounts are useful for development but not recommended for production due to host dependency.
+    </Note>
+  </Tab>
+</Tabs>
+
+### Bind Mount Permissions
+
+Ensure proper permissions on host paths:
+
+```bash
+# Create directory with correct permissions
+sudo mkdir -p /opt/dokploy/app-data
+sudo chown -R 1000:1000 /opt/dokploy/app-data
+sudo chmod 755 /opt/dokploy/app-data
+
+# For restricted access
+sudo chmod 700 /opt/dokploy/app-data
+```
+
+<Warning>
+  Containers typically run as UID 1000. Mismatched permissions cause access errors.
+</Warning>
+
+## File Mounts
+
+File mounts inject individual configuration files from Dokploy's database into containers.
+
+### Creating a File Mount
+
+```typescript
+{
+  type: "file",
+  filePath: "/app/config/production.json",
+  content: JSON.stringify({
+    database: {
+      host: "postgres",
+      port: 5432,
+      name: "myapp"
+    },
+    api: {
+      port: 8080,
+      cors: ["https://example.com"]
+    }
+  }, null, 2),
+  mountPath: "/app/config/production.json",
+  serviceType: "application",
+  serviceId: "app-789"
+}
+```
+
+<Tabs>
+  <Tab title="JSON Config">
+    Application configuration file:
+    
+    ```typescript
+    {
+      type: "file",
+      filePath: "/app/config.json",
+      content: JSON.stringify({
+        port: 3000,
+        env: "production",
+        features: {
+          auth: true,
+          analytics: true
+        }
+      }, null, 2),
+      mountPath: "/app/config.json"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Environment File">
+    .env file with secrets:
+    
+    ```typescript
+    {
+      type: "file",
+      filePath: "/app/.env.production",
+      content: `
+DATABASE_URL=postgresql://user:pass@db:5432/mydb
+REDIS_URL=redis://redis:6379
+JWT_SECRET=super-secret-key
+API_KEY=your-api-key-here
+`,
+      mountPath: "/app/.env.production"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Nginx Config">
+    Web server configuration:
+    
+    ```typescript
+    {
+      type: "file",
+      filePath: "/etc/nginx/conf.d/default.conf",
+      content: `
+server {
+    listen 80;
+    server_name example.com;
+    
+    location / {
+        proxy_pass http://app:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+`,
+      mountPath: "/etc/nginx/conf.d/default.conf"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Certificate Files">
+    SSL certificates:
+    
+    ```typescript
+    {
+      type: "file",
+      filePath: "/app/certs/server.crt",
+      content: "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      mountPath: "/app/certs/server.crt"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### File Mount Behavior
+
+<Note>
+  File mounts are created as temporary files on the host and mounted into the container. They persist in Dokploy's database but are regenerated on each deployment.
+</Note>
+
+## Use Cases by Service Type
+
+<AccordionGroup>
+  <Accordion title="Application Mounts">
+    ```typescript
+    // Persistent uploads
+    {
+      type: "volume",
+      volumeName: "app_uploads",
+      mountPath: "/app/public/uploads"
+    }
+    
+    // Application config
+    {
+      type: "file",
+      filePath: "/app/config/production.json",
+      content: "{ ... }",
+      mountPath: "/app/config/production.json"
+    }
+    
+    // Build cache
+    {
+      type: "volume",
+      volumeName: "build_cache",
+      mountPath: "/app/.next/cache"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="PostgreSQL Mounts">
+    ```typescript
+    // Database data
+    {
+      type: "volume",
+      volumeName: "postgres_data",
+      mountPath: "/var/lib/postgresql/data"
+    }
+    
+    // Custom postgresql.conf
+    {
+      type: "file",
+      filePath: "/etc/postgresql/postgresql.conf",
+      content: `
+max_connections = 200
+shared_buffers = 256MB
+`,
+      mountPath: "/etc/postgresql/postgresql.conf"
+    }
+    
+    // Backup scripts
+    {
+      type: "bind",
+      hostPath: "/opt/backup-scripts",
+      mountPath: "/scripts"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Redis Mounts">
+    ```typescript
+    // Persistent cache
+    {
+      type: "volume",
+      volumeName: "redis_data",
+      mountPath: "/data"
+    }
+    
+    // Custom redis.conf
+    {
+      type: "file",
+      filePath: "/usr/local/etc/redis/redis.conf",
+      content: `
+maxmemory 512mb
+maxmemory-policy allkeys-lru
+`,
+      mountPath: "/usr/local/etc/redis/redis.conf"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Compose Service Mounts">
+    ```typescript
+    // Shared data between services
+    {
+      type: "volume",
+      volumeName: "shared_data",
+      mountPath: "/data",
+      serviceType: "compose",
+      serviceId: "compose-id"
+    }
+    
+    // Service-specific config
+    {
+      type: "file",
+      filePath: "/app/service-config.yml",
+      content: "... yaml content ...",
+      mountPath: "/app/config.yml"
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Inspecting Container Mounts
+
+View active mounts in a running container:
+
+```bash
+# List all mounts
+docker inspect <container-name> --format '{{json .Mounts}}' | jq
+
+# Check specific mount
+docker exec <container-name> ls -la /app/data
+
+# Verify file content
+docker exec <container-name> cat /app/config.json
+```
+
+### API Query for Mounts
+
+```typescript
+// Get named volumes from running container
+POST /api/trpc/mount.allNamedByApplicationId
+{
+  applicationId: "app-123"
+}
+
+// Returns container mounts with type=volume and non-empty source
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Volumes for Data" icon="database">
+    Always use named volumes for database data, user uploads, and any data that must persist.
+  </Card>
+  
+  <Card title="Bind Mounts for Development" icon="code">
+    Use bind mounts during development for live reloading, but switch to volumes in production.
+  </Card>
+  
+  <Card title="File Mounts for Secrets" icon="key">
+    Store sensitive configuration in file mounts rather than environment variables for better security.
+  </Card>
+  
+  <Card title="Document Mount Requirements" icon="book">
+    Clearly document which mounts are required and their purpose in your deployment guide.
+  </Card>
+</CardGroup>
+
+### Volume Naming Convention
+
+Use consistent naming:
+
+```typescript
+// Good: Descriptive names
+"postgres_data"
+"app_uploads"
+"redis_cache"
+
+// Bad: Generic names
+"data"
+"vol1"
+"storage"
+```
+
+### Mount Path Best Practices
+
+<Tabs>
+  <Tab title="Absolute Paths">
+    Always use absolute paths:
+    
+    ```typescript
+    // Good
+    mountPath: "/app/data"
+    
+    // Bad
+    mountPath: "data"
+    mountPath: "./data"
+    ```
+  </Tab>
+  
+  <Tab title="Standard Locations">
+    Follow container image conventions:
+    
+    ```typescript
+    // PostgreSQL
+    "/var/lib/postgresql/data"
+    
+    // MySQL
+    "/var/lib/mysql"
+    
+    // MongoDB
+    "/data/db"
+    
+    // Node.js apps
+    "/app/data"
+    ```
+  </Tab>
+  
+  <Tab title="Avoid Root">
+    Don't mount directly to system directories:
+    
+    ```typescript
+    // Bad: Could overwrite system files
+    mountPath: "/etc"
+    mountPath: "/usr"
+    mountPath: "/var"
+    
+    // Good: Use subdirectories
+    mountPath: "/etc/myapp"
+    mountPath: "/var/lib/myapp"
+    ```
+  </Tab>
+</Tabs>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Permission Denied Errors">
+    **Symptoms**: Container can't read/write to mounted path
+    
+    **Solutions**:
+    1. Check host directory permissions for bind mounts
+    2. Verify container runs as expected UID
+    3. Use `docker exec` to check permissions inside container
+    
+    ```bash
+    # Check container user
+    docker exec <container> id
+    
+    # Fix host permissions
+    sudo chown -R 1000:1000 /opt/dokploy/data
+    ```
+  </Accordion>
+  
+  <Accordion title="Mount Not Appearing">
+    **Symptoms**: Mount path empty or not present
+    
+    **Check**:
+    1. Service was restarted after adding mount
+    2. Mount configuration saved correctly
+    3. No typos in paths
+    
+    ```bash
+    # Verify mount exists
+    docker inspect <container> --format '{{json .Mounts}}' | jq
+    ```
+  </Accordion>
+  
+  <Accordion title="File Mount Content Wrong">
+    **Symptoms**: File exists but has incorrect content
+    
+    **Solutions**:
+    1. Update mount content in Dokploy
+    2. Restart service to regenerate file
+    3. Check for conflicting mounts at same path
+    
+    ```bash
+    # View current file content
+    docker exec <container> cat /app/config.json
+    ```
+  </Accordion>
+  
+  <Accordion title="Volume Full">
+    **Symptoms**: Out of space errors
+    
+    **Solutions**:
+    1. Check disk usage: `df -h`
+    2. Identify large volumes: `docker system df -v`
+    3. Clean up: `docker volume prune`
+    4. Expand disk or move volumes
+    
+    ```bash
+    # Find volume size
+    docker system df -v | grep <volume-name>
+    
+    # Clean unused volumes
+    docker volume prune -f
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## API Reference
+
+Manage mounts programmatically:
+
+```typescript
+// Create mount
+POST /api/trpc/mount.create
+{
+  serviceId: "app-123",
+  serviceType: "application",
+  type: "volume",
+  volumeName: "app_data",
+  mountPath: "/app/data"
+}
+
+// Update mount
+POST /api/trpc/mount.update
+{
+  mountId: "mount-456",
+  volumeName: "app_data_v2"
+}
+
+// Delete mount
+POST /api/trpc/mount.remove
+{
+  mountId: "mount-456"
+}
+
+// List service mounts
+POST /api/trpc/mount.listByServiceId
+{
+  serviceId: "app-123",
+  serviceType: "application"
+}
+```
+
+<Note>
+  Mounts require service restart to take effect. Plan mount changes during maintenance windows.
+</Note>

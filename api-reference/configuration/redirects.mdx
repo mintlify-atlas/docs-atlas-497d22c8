@@ -1,0 +1,367 @@
+---
+title: Redirect Rules
+description: Configure URL redirects and rewrites for your applications using regex patterns
+---
+
+Redirects in Dokploy allow you to configure URL rewriting and HTTP redirects using regular expressions. This is useful for handling URL changes, enforcing canonical URLs, or routing traffic based on patterns.
+
+## Create Redirect
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/trpc/redirects.create \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "regex": "^/old-path/(.*)",
+    "replacement": "/new-path/$1",
+    "permanent": true,
+    "applicationId": "app_abc123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/trpc/redirects.create', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    regex: '^/old-path/(.*)',
+    replacement: '/new-path/$1',
+    permanent: true,
+    applicationId: 'app_abc123'
+  })
+});
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-dokploy-instance.com/api/trpc/redirects.create',
+    headers={
+        'Authorization': 'Bearer YOUR_API_TOKEN',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'regex': '^/old-path/(.*)',
+        'replacement': '/new-path/$1',
+        'permanent': True,
+        'applicationId': 'app_abc123'
+    }
+)
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="regex" type="string" required>
+  Regular expression pattern to match against incoming URLs. Supports standard regex syntax including capture groups.
+  
+  Examples:
+  - `^/old-path/(.*)` - Match any path starting with `/old-path/`
+  - `^/api/v1/(.*)` - Match API v1 endpoints
+  - `^/blog/(\d+)/(.*)` - Match blog posts with numeric IDs
+</ParamField>
+
+<ParamField body="replacement" type="string" required>
+  Replacement pattern for the redirect. Can reference capture groups from the regex using `$1`, `$2`, etc.
+  
+  Examples:
+  - `/new-path/$1` - Preserve the captured path
+  - `/api/v2/$1` - Upgrade API version
+  - `https://example.com/$1` - Redirect to external domain
+</ParamField>
+
+<ParamField body="permanent" type="boolean" required>
+  Whether this is a permanent redirect (HTTP 301) or temporary (HTTP 302).
+  
+  <Expandable title="Redirect Types">
+    - `true` - HTTP 301 (Permanent) - Tells browsers and search engines to update their bookmarks/indexes
+    - `false` - HTTP 302 (Temporary) - Indicates the redirect is temporary and the original URL should be preserved
+  </Expandable>
+</ParamField>
+
+<ParamField body="applicationId" type="string" required>
+  ID of the application this redirect rule applies to.
+</ParamField>
+
+### Response
+
+<ResponseField name="redirectId" type="string">
+  Unique identifier for the created redirect rule.
+</ResponseField>
+
+<ResponseField name="regex" type="string">
+  The regex pattern.
+</ResponseField>
+
+<ResponseField name="replacement" type="string">
+  The replacement pattern.
+</ResponseField>
+
+<ResponseField name="permanent" type="boolean">
+  Whether this is a permanent redirect.
+</ResponseField>
+
+<ResponseField name="applicationId" type="string">
+  Associated application ID.
+</ResponseField>
+
+<ResponseField name="uniqueConfigKey" type="number">
+  Unique key used for Traefik configuration.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp when the redirect was created.
+</ResponseField>
+
+## Get Redirect
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/trpc/redirects.one?redirectId=redirect_xyz789" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/trpc/redirects.one?redirectId=redirect_xyz789',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://your-dokploy-instance.com/api/trpc/redirects.one',
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'},
+    params={'redirectId': 'redirect_xyz789'}
+)
+```
+</CodeGroup>
+
+### Query Parameters
+
+<ParamField query="redirectId" type="string" required>
+  ID of the redirect rule to retrieve.
+</ParamField>
+
+### Response
+
+Returns the redirect rule object with all configuration details.
+
+## Update Redirect
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/trpc/redirects.update \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redirectId": "redirect_xyz789",
+    "regex": "^/updated-path/(.*)",
+    "replacement": "/new-location/$1",
+    "permanent": false
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/trpc/redirects.update', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    redirectId: 'redirect_xyz789',
+    regex: '^/updated-path/(.*)',
+    replacement: '/new-location/$1',
+    permanent: false
+  })
+});
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-dokploy-instance.com/api/trpc/redirects.update',
+    headers={
+        'Authorization': 'Bearer YOUR_API_TOKEN',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'redirectId': 'redirect_xyz789',
+        'regex': '^/updated-path/(.*)',
+        'replacement': '/new-location/$1',
+        'permanent': False
+    }
+)
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="redirectId" type="string" required>
+  ID of the redirect rule to update.
+</ParamField>
+
+<ParamField body="regex" type="string" required>
+  Updated regex pattern.
+</ParamField>
+
+<ParamField body="replacement" type="string" required>
+  Updated replacement pattern.
+</ParamField>
+
+<ParamField body="permanent" type="boolean" required>
+  Whether this is a permanent redirect.
+</ParamField>
+
+## Delete Redirect
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/trpc/redirects.delete \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redirectId": "redirect_xyz789"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/trpc/redirects.delete', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    redirectId: 'redirect_xyz789'
+  })
+});
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-dokploy-instance.com/api/trpc/redirects.delete',
+    headers={
+        'Authorization': 'Bearer YOUR_API_TOKEN',
+        'Content-Type': 'application/json'
+    },
+    json={'redirectId': 'redirect_xyz789'}
+)
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="redirectId" type="string" required>
+  ID of the redirect rule to delete.
+</ParamField>
+
+## Redirect Examples
+
+### Force HTTPS
+
+Redirect all HTTP traffic to HTTPS:
+
+```json
+{
+  "regex": "^http://(.*)$",
+  "replacement": "https://$1",
+  "permanent": true
+}
+```
+
+### Add Trailing Slash
+
+Ensure all URLs end with a trailing slash:
+
+```json
+{
+  "regex": "^(.*[^/])$",
+  "replacement": "$1/",
+  "permanent": false
+}
+```
+
+### Remove www Prefix
+
+Redirect www subdomain to apex domain:
+
+```json
+{
+  "regex": "^https://www\\.example\\.com/(.*)$",
+  "replacement": "https://example.com/$1",
+  "permanent": true
+}
+```
+
+### API Versioning
+
+Redirect old API version to new version:
+
+```json
+{
+  "regex": "^/api/v1/(.*)$",
+  "replacement": "/api/v2/$1",
+  "permanent": false
+}
+```
+
+### Language Routing
+
+Redirect based on language paths:
+
+```json
+{
+  "regex": "^/en/(.*)$",
+  "replacement": "/$1?lang=en",
+  "permanent": false
+}
+```
+
+### Preserve Query Parameters
+
+Query parameters are automatically preserved in redirects. For example, `/old-path?foo=bar` matching `^/old-path$` with replacement `/new-path` will redirect to `/new-path?foo=bar`.
+
+## Best Practices
+
+<Tip>
+  Test your regex patterns before deploying to production. Use tools like [regex101.com](https://regex101.com) to validate your patterns.
+</Tip>
+
+### Permanent vs Temporary Redirects
+
+- Use **permanent redirects (301)** when:
+  - You've permanently moved content
+  - You want search engines to update their indexes
+  - The old URL will never be used again
+
+- Use **temporary redirects (302)** when:
+  - The redirect is for maintenance or testing
+  - You might revert the change
+  - You want to preserve the original URL in search engines
+
+### Performance
+
+- Keep regex patterns simple when possible
+- Avoid complex lookaheads and lookbehinds
+- Test redirect rules with realistic traffic patterns
+- Monitor redirect chains (one redirect leading to another)
+
+### Order Matters
+
+If multiple redirect rules match the same URL, the first matching rule is applied. Order your rules from most specific to least specific.

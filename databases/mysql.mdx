@@ -1,0 +1,481 @@
+---
+title: "MySQL"
+description: "Deploy and manage MySQL databases on Dokploy"
+---
+
+MySQL is one of the world's most popular open-source relational database management systems, trusted for web applications and data-driven solutions.
+
+## Creating a MySQL Database
+
+<Steps>
+  <Step title="Navigate to Databases">
+    In your Dokploy dashboard, select your environment and click **Add Database** > **MySQL**.
+  </Step>
+  
+  <Step title="Configure Basic Settings">
+    Fill in the required information:
+    
+    - **Name**: Display name for the database
+    - **App Name**: Internal DNS name (e.g., `mysql-app`)
+    - **Description**: Optional notes
+    - **Docker Image**: MySQL version (default: `mysql:8`)
+  </Step>
+  
+  <Step title="Set Database Credentials">
+    MySQL requires both root and application credentials:
+    
+    ```bash
+    Database Name: myapp
+    Database User: appuser
+    Database Password: <strong-password>
+    Root Password: <strong-root-password>
+    ```
+    
+    <Warning>
+    Passwords cannot contain: `$ ! ' " \ /` or spaces
+    </Warning>
+    
+    <Note>
+    The root password is used for administrative tasks. The database user is for application connections.
+    </Note>
+  </Step>
+  
+  <Step title="Deploy">
+    Click **Create** to deploy. Dokploy will:
+    - Pull the MySQL Docker image
+    - Create a volume at `/var/lib/mysql`
+    - Initialize the database with your credentials
+  </Step>
+</Steps>
+
+## Connection Information
+
+<Tabs>
+  <Tab title="Internal Connection">
+    Applications in the same environment use internal DNS:
+    
+    ```bash
+    Host: <app-name>  # e.g., mysql-app
+    Port: 3306
+    Database: myapp
+    Username: appuser
+    Password: <your-password>
+    ```
+    
+    **Connection String Example:**
+    ```bash
+    mysql://appuser:password@mysql-app:3306/myapp
+    
+    # Or with MySQL client
+    mysql -h mysql-app -P 3306 -u appuser -p myapp
+    ```
+  </Tab>
+  
+  <Tab title="External Connection">
+    To enable external access:
+    
+    1. Go to **Settings** > **External Port**
+    2. Assign a port (e.g., `33060`)
+    3. Click **Save** and redeploy
+    
+    **Connection String Example:**
+    ```bash
+    mysql://appuser:password@your-server.com:33060/myapp
+    
+    # Or with MySQL client
+    mysql -h your-server.com -P 33060 -u appuser -p myapp
+    ```
+    
+    <Warning>
+    Exposing MySQL externally requires proper firewall configuration and strong passwords.
+    </Warning>
+  </Tab>
+  
+  <Tab title="Root Access">
+    Administrative access uses the root password:
+    
+    ```bash
+    # Internal root connection
+    mysql -h mysql-app -P 3306 -u root -p
+    
+    # External root connection (if external port configured)
+    mysql -h your-server.com -P 33060 -u root -p
+    ```
+    
+    <Note>
+    Use root access only for database administration, migrations, and user management.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Configuration
+
+### Environment Variables
+
+Customize MySQL behavior with environment variables:
+
+```bash
+# Connection and performance
+MYSQL_MAX_CONNECTIONS=150
+MYSQL_CONNECT_TIMEOUT=10
+
+# InnoDB settings
+MYSQL_INNODB_BUFFER_POOL_SIZE=512M
+MYSQL_INNODB_LOG_FILE_SIZE=128M
+MYSQL_INNODB_FLUSH_LOG_AT_TRX_COMMIT=1
+
+# Query cache (MySQL 5.7 and earlier)
+MYSQL_QUERY_CACHE_SIZE=32M
+MYSQL_QUERY_CACHE_TYPE=1
+
+# Logging
+MYSQL_LOG_ERROR=/var/log/mysql/error.log
+MYSQL_SLOW_QUERY_LOG=1
+MYSQL_SLOW_QUERY_LOG_FILE=/var/log/mysql/slow.log
+MYSQL_LONG_QUERY_TIME=2
+
+# Character set
+MYSQL_CHARACTER_SET_SERVER=utf8mb4
+MYSQL_COLLATION_SERVER=utf8mb4_unicode_ci
+
+# Timezone
+TZ=America/New_York
+```
+
+### Resource Allocation
+
+| Workload Type     | Memory Reservation | Memory Limit | CPU Reservation | CPU Limit |
+|-------------------|-------------------|--------------|-----------------|------------|
+| Development       | 128MB             | 256MB        | 0.1             | 0.25       |
+| Small Production  | 256MB             | 512MB        | 0.25            | 0.5        |
+| Medium Production | 512MB             | 1GB          | 0.5             | 1.0        |
+| Large Production  | 1GB               | 4GB          | 1.0             | 2.0        |
+
+### Docker Image Versions
+
+MySQL offers several version options:
+
+```bash
+# Latest versions
+mysql:8           # MySQL 8.x (default)
+mysql:8.0         # Latest 8.0.x
+mysql:8.0.35      # Specific version
+
+# MySQL 5.7 (older but stable)
+mysql:5.7
+mysql:5.7.44
+
+# Oracle Linux variants
+mysql:8-oracle
+mysql:5.7-oracle
+```
+
+## Database Operations
+
+### Lifecycle Management
+
+Manage your MySQL database through the UI:
+
+<Tabs>
+  <Tab title="Start/Stop">
+    **Start**: Brings database online (status: `done`)
+    ```bash
+    # Database starts and accepts connections
+    # All data persists from previous session
+    ```
+    
+    **Stop**: Gracefully shuts down (status: `idle`)
+    ```bash
+    # Connections are closed
+    # Data remains in volume
+    # No resource usage while stopped
+    ```
+  </Tab>
+  
+  <Tab title="Reload">
+    Restart MySQL to apply configuration changes:
+    
+    1. Click **Reload** in the dashboard
+    2. MySQL stops gracefully
+    3. Container restarts with new configuration
+    4. Database comes back online
+    
+    Use reload when:
+    - Changing environment variables
+    - Applying new resource limits
+    - Troubleshooting connection issues
+  </Tab>
+  
+  <Tab title="Rebuild">
+    Completely rebuild the container:
+    
+    1. Navigate to **Settings** > **Rebuild**
+    2. Confirm rebuild operation
+    3. Container is destroyed and recreated
+    4. Data volume remains intact
+    
+    <Warning>
+    Rebuild causes downtime. Schedule during maintenance windows.
+    </Warning>
+  </Tab>
+</Tabs>
+
+### Move Between Environments
+
+Transfer databases between environments (dev, staging, production):
+
+1. Navigate to database settings
+2. Select **Move to Environment**
+3. Choose target environment
+4. Confirm the move
+
+<Note>
+Moving updates the environment reference but doesn't migrate data. Use backups to transfer data.
+</Note>
+
+## Volume Management
+
+MySQL data persists in a Docker volume:
+
+```bash
+Volume Name: {appName}-data
+Mount Path: /var/lib/mysql
+```
+
+The volume contains:
+- Database files (`.ibd`, `.frm`)
+- InnoDB tablespace
+- Binary logs
+- MySQL configuration
+
+### Volume Backup
+
+See [Database Backups](/databases/backups) for automated backup configuration.
+
+## Advanced Configuration
+
+### Custom Startup Options
+
+Override MySQL server startup configuration:
+
+**Command:**
+```bash
+mysqld
+```
+
+**Arguments:**
+```bash
+--max-connections=200
+--innodb-buffer-pool-size=512M
+--innodb-log-file-size=128M
+--character-set-server=utf8mb4
+--collation-server=utf8mb4_unicode_ci
+```
+
+### Health Check Configuration
+
+Ensure MySQL is monitored and auto-recovers:
+
+```json
+{
+  "test": ["CMD-SHELL", "mysqladmin ping -h localhost"],
+  "interval": 30000000000,
+  "timeout": 5000000000,
+  "retries": 3
+}
+```
+
+### Restart Policy
+
+Automatic restart on failure:
+
+```json
+{
+  "condition": "on-failure",
+  "delay": 5000000000,
+  "maxAttempts": 3
+}
+```
+
+## Common Use Cases
+
+<Tabs>
+  <Tab title="Web Application">
+    Standard MySQL setup for web apps:
+    
+    ```bash
+    Docker Image: mysql:8
+    Memory Limit: 512MB
+    CPU Limit: 0.5
+    
+    # Environment
+    MYSQL_MAX_CONNECTIONS=100
+    MYSQL_INNODB_BUFFER_POOL_SIZE=256M
+    MYSQL_CHARACTER_SET_SERVER=utf8mb4
+    MYSQL_COLLATION_SERVER=utf8mb4_unicode_ci
+    ```
+  </Tab>
+  
+  <Tab title="High Performance">
+    Optimized for heavy workloads:
+    
+    ```bash
+    Docker Image: mysql:8
+    Memory Limit: 4GB
+    CPU Limit: 2.0
+    
+    # Environment
+    MYSQL_MAX_CONNECTIONS=200
+    MYSQL_INNODB_BUFFER_POOL_SIZE=2G
+    MYSQL_INNODB_LOG_FILE_SIZE=256M
+    MYSQL_INNODB_FLUSH_LOG_AT_TRX_COMMIT=2
+    ```
+  </Tab>
+  
+  <Tab title="Development">
+    Minimal resources for testing:
+    
+    ```bash
+    Docker Image: mysql:8
+    Memory Limit: 256MB
+    CPU Limit: 0.25
+    
+    # Basic configuration
+    # No external access needed
+    # Use internal DNS for connections
+    ```
+  </Tab>
+</Tabs>
+
+## Monitoring and Logs
+
+View MySQL logs in real-time:
+
+1. Navigate to your MySQL service
+2. Click **Logs** tab
+3. Monitor database activity
+
+**Common log patterns:**
+```bash
+# Successful startup
+mysqld: ready for connections
+Version: '8.0.35'  socket: '/var/run/mysqld/mysqld.sock'  port: 3306
+
+# Connection established
+Connection received from 172.x.x.x
+
+# Slow query (if enabled)
+Query_time: 2.123456  Lock_time: 0.000123
+SELECT * FROM users WHERE ...
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Database initialization failed">
+    Check container logs for initialization errors:
+    
+    **Common causes:**
+    - Invalid root or database password format
+    - Insufficient disk space for data directory
+    - Corrupted volume from previous deployment
+    
+    **Solution:**
+    1. Verify password format (no special characters)
+    2. Check disk space availability
+    3. If needed, delete and recreate the database
+  </Accordion>
+  
+  <Accordion title="Connection refused">
+    Verify connection details:
+    
+    - **Host**: Use app name for internal, server address for external
+    - **Port**: 3306 internal, configured external port
+    - **Status**: Ensure database status is `done`
+    - **Firewall**: Check that port is accessible
+    
+    Test connection:
+    ```bash
+    # Test internal connectivity
+    telnet mysql-app 3306
+    
+    # Test external connectivity
+    telnet your-server.com 33060
+    ```
+  </Accordion>
+  
+  <Accordion title="Out of memory errors">
+    MySQL exceeding allocated memory:
+    
+    1. Increase **Memory Limit** in settings
+    2. Reduce InnoDB buffer pool:
+       ```bash
+       MYSQL_INNODB_BUFFER_POOL_SIZE=256M
+       ```
+    3. Limit connections:
+       ```bash
+       MYSQL_MAX_CONNECTIONS=50
+       ```
+    4. Redeploy the database
+  </Accordion>
+  
+  <Accordion title="Slow performance">
+    Optimize MySQL configuration:
+    
+    1. Increase memory allocation
+    2. Tune InnoDB settings:
+       ```bash
+       MYSQL_INNODB_BUFFER_POOL_SIZE=1G
+       MYSQL_INNODB_LOG_FILE_SIZE=256M
+       MYSQL_INNODB_FLUSH_LOG_AT_TRX_COMMIT=2
+       ```
+    3. Enable and check slow query log
+    4. Consider upgrading to SSD storage
+  </Accordion>
+  
+  <Accordion title="Character encoding issues">
+    Set proper character encoding:
+    
+    ```bash
+    MYSQL_CHARACTER_SET_SERVER=utf8mb4
+    MYSQL_COLLATION_SERVER=utf8mb4_unicode_ci
+    ```
+    
+    Redeploy and verify:
+    ```sql
+    SHOW VARIABLES LIKE 'character_set_%';
+    SHOW VARIABLES LIKE 'collation_%';
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Migration from Other Databases
+
+### From PostgreSQL
+
+Key differences to consider:
+
+- **Auto-increment**: Use `AUTO_INCREMENT` instead of `SERIAL`
+- **Boolean**: Use `TINYINT(1)` instead of `BOOLEAN`
+- **Schemas**: MySQL uses databases instead of schemas
+- **Case sensitivity**: Table names are case-insensitive by default
+
+### From MySQL 5.7 to 8.0
+
+Major changes:
+
+- **Authentication**: MySQL 8 uses `caching_sha2_password` by default
+- **Reserved words**: New reserved keywords in 8.0
+- **Performance**: Improved query optimizer and indexing
+- **JSON**: Enhanced JSON support and functions
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Setup Backups" icon="clock-rotate-left" href="/databases/backups">
+    Configure automated MySQL backups
+  </Card>
+  <Card title="MariaDB" icon="database" href="/databases/mariadb">
+    Learn about MariaDB as MySQL alternative
+  </Card>
+</CardGroup>

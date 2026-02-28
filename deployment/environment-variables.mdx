@@ -1,0 +1,709 @@
+---
+title: Environment Variables
+description: Manage environment variables, build arguments, and secrets for your applications
+---
+
+Environment variables allow you to configure your applications without modifying code. Dokploy provides secure management of runtime variables, build arguments, and build secrets.
+
+## Environment Variable Types
+
+Dokploy supports three types of variables:
+
+<CardGroup cols={3}>
+  <Card title="Environment Variables" icon="key">
+    Runtime configuration available in running containers
+  </Card>
+  <Card title="Build Arguments" icon="hammer">
+    Variables used during Docker image build
+  </Card>
+  <Card title="Build Secrets" icon="lock">
+    Sensitive build-time data not persisted in images
+  </Card>
+</CardGroup>
+
+## Environment Variables
+
+Runtime variables available to your application containers.
+
+### Configuring Environment Variables
+
+<Steps>
+  <Step title="Navigate to Environment">
+    Open your application and go to the "Environment" tab.
+  </Step>
+
+  <Step title="Add Variables">
+    Enter variables in KEY=value format (one per line):
+
+    ```bash
+    NODE_ENV=production
+    PORT=3000
+    DATABASE_URL=postgresql://user:pass@db:5432/mydb
+    REDIS_URL=redis://redis:6379
+    API_KEY=abc123xyz789
+    LOG_LEVEL=info
+    ```
+  </Step>
+
+  <Step title="Save Configuration">
+    Click "Save Environment" to persist changes.
+  </Step>
+
+  <Step title="Apply Changes">
+    Redeploy or restart the application to apply new variables:
+    
+    ```bash
+    Restart: Quick update (uses existing image)
+    Redeploy: Full rebuild with new variables
+    ```
+  </Step>
+</Steps>
+
+### Variable Formats
+
+<Tabs>
+  <Tab title="Simple Values">
+    ```bash
+    NODE_ENV=production
+    PORT=3000
+    ENABLE_CORS=true
+    MAX_CONNECTIONS=100
+    ```
+  </Tab>
+
+  <Tab title="URLs & Connections">
+    ```bash
+    DATABASE_URL=postgresql://user:password@hostname:5432/database
+    REDIS_URL=redis://:password@redis:6379/0
+    MONGODB_URI=mongodb://user:pass@mongo:27017/db?authSource=admin
+    API_ENDPOINT=https://api.example.com/v1
+    ```
+  </Tab>
+
+  <Tab title="Multi-line Values">
+    Use `\n` for newlines:
+
+    ```bash
+    PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----"
+    ```
+
+    Or use quotes for multi-line:
+    ```bash
+    CONFIG="{
+      \"option1\": \"value1\",
+      \"option2\": \"value2\"
+    }"
+    ```
+  </Tab>
+
+  <Tab title="Special Characters">
+    Use quotes for values with special characters:
+
+    ```bash
+    PASSWORD="p@ssw0rd!#$%"
+    WEBHOOK_URL="https://example.com/hook?token=abc&secret=xyz"
+    JSON_CONFIG='{"key": "value with spaces"}'
+    ```
+  </Tab>
+</Tabs>
+
+### Project-Level Environment Variables
+
+Define variables shared across all services in a project:
+
+<Steps>
+  <Step title="Navigate to Project Settings">
+    Open your project settings.
+  </Step>
+
+  <Step title="Configure Project Variables">
+    ```bash
+    # Available to ALL services in this project
+    REGION=us-east-1
+    ENVIRONMENT=production
+    LOG_LEVEL=info
+    SENTRY_DSN=https://abc@sentry.io/123
+    ```
+  </Step>
+
+  <Step title="Service-Level Override">
+    Service-specific variables override project variables:
+
+    ```bash
+    # Project level
+    LOG_LEVEL=info
+
+    # Service level (overrides project)
+    LOG_LEVEL=debug
+
+    # Result in service container
+    LOG_LEVEL=debug ✅
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  Project variables are merged with service variables. Service variables take precedence.
+</Note>
+
+### Environment File Generation
+
+Control whether Dokploy creates a `.env` file in your container:
+
+<Tabs>
+  <Tab title="Enabled (Default)">
+    ```yaml
+    Create .env file: true ✅
+    ```
+
+    Dokploy creates `/app/.env` with:
+    ```bash
+    NODE_ENV=production
+    PORT=3000
+    DATABASE_URL=postgresql://...
+    ```
+
+    Your application can load it:
+    ```javascript
+    // Node.js
+    require('dotenv').config();
+
+    // Python
+    from dotenv import load_dotenv
+    load_dotenv()
+    ```
+  </Tab>
+
+  <Tab title="Disabled">
+    ```yaml
+    Create .env file: false
+    ```
+
+    Variables are only available as process environment variables:
+    ```javascript
+    // Access via process.env
+    const port = process.env.PORT;
+    ```
+
+    <Note>
+      Disable if your application doesn't use .env files or if you want environment variables only.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Build Arguments
+
+Variables available during Docker image build process.
+
+### Configuring Build Arguments
+
+```bash
+# Build Arguments (one per line)
+NODE_ENV=production
+BUILD_DATE=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+VERSION=1.2.3
+API_URL=https://api.production.com
+ENABLE_SOURCEMAPS=false
+```
+
+### Using in Dockerfile
+
+```dockerfile
+# Declare arguments
+ARG NODE_ENV
+ARG BUILD_DATE
+ARG VERSION
+ARG API_URL
+
+FROM node:18-alpine
+
+# Use during build
+RUN echo "Building version ${VERSION} at ${BUILD_DATE}"
+
+# Set as environment variables (optional)
+ENV NODE_ENV=${NODE_ENV}
+ENV NEXT_PUBLIC_API_URL=${API_URL}
+
+# Use in build commands
+RUN if [ "$NODE_ENV" = "production" ]; then \
+      npm run build:prod; \
+    else \
+      npm run build:dev; \
+    fi
+
+# Label the image
+LABEL version="${VERSION}" \
+      build.date="${BUILD_DATE}"
+
+COPY . .
+```
+
+### Common Use Cases
+
+<AccordionGroup>
+  <Accordion title="Environment-Specific Builds">
+    ```bash
+    # Build Arguments
+    NODE_ENV=production
+    NEXT_PUBLIC_API_URL=https://api.production.com
+    NEXT_PUBLIC_SENTRY_DSN=https://abc@sentry.io/123
+    ```
+
+    ```dockerfile
+    ARG NODE_ENV
+    ARG NEXT_PUBLIC_API_URL
+    ARG NEXT_PUBLIC_SENTRY_DSN
+
+    ENV NODE_ENV=${NODE_ENV}
+    ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+    ENV NEXT_PUBLIC_SENTRY_DSN=${NEXT_PUBLIC_SENTRY_DSN}
+
+    RUN npm run build
+    ```
+  </Accordion>
+
+  <Accordion title="Build Optimization">
+    ```bash
+    # Build Arguments
+    ENABLE_SOURCEMAPS=false
+    MINIFY=true
+    OPTIMIZE_IMAGES=true
+    ```
+
+    ```dockerfile
+    ARG ENABLE_SOURCEMAPS
+    ARG MINIFY
+    
+    RUN npm run build -- \
+      --sourcemaps=${ENABLE_SOURCEMAPS} \
+      --minify=${MINIFY}
+    ```
+  </Accordion>
+
+  <Accordion title="Version Tagging">
+    ```bash
+    # Build Arguments
+    VERSION=1.2.3
+    GIT_COMMIT=abc123
+    BUILD_DATE=2024-01-15T10:30:00Z
+    ```
+
+    ```dockerfile
+    ARG VERSION
+    ARG GIT_COMMIT
+    ARG BUILD_DATE
+
+    LABEL app.version="${VERSION}" \
+          app.commit="${GIT_COMMIT}" \
+          app.build-date="${BUILD_DATE}"
+
+    # Embed in application
+    RUN echo "{\"version\":\"${VERSION}\",\"commit\":\"${GIT_COMMIT}\"}" > /app/version.json
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Build arguments are visible in the image history. Don't use them for secrets.
+  ```bash
+  docker history myapp:latest
+  # Build arguments are visible here! ⚠️
+  ```
+</Warning>
+
+## Build Secrets
+
+Secure way to pass sensitive data during builds without persisting in the image.
+
+### Configuring Build Secrets
+
+```bash
+# Build Secrets (one per line)
+NPM_TOKEN=npm_abc123xyz789
+GITHUB_TOKEN=ghp_xyz789abc456
+PIP_INDEX_URL=https://user:pass@pypi.company.com/simple
+COMPOSER_AUTH={"github-oauth": {"github.com": "token123"}}
+```
+
+### Using in Dockerfile
+
+<Tabs>
+  <Tab title="NPM Private Packages">
+    ```dockerfile
+    FROM node:18-alpine
+
+    WORKDIR /app
+
+    # Copy package files
+    COPY package*.json ./
+
+    # Install with secret NPM token
+    RUN --mount=type=secret,id=NPM_TOKEN \
+        NPM_TOKEN=$(cat /run/secrets/NPM_TOKEN) && \
+        echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > .npmrc && \
+        npm install && \
+        rm .npmrc
+
+    COPY . .
+    RUN npm run build
+    ```
+
+    <Note>
+      The secret is mounted during build but NOT stored in any image layer.
+    </Note>
+  </Tab>
+
+  <Tab title="Private Git Repositories">
+    ```dockerfile
+    FROM golang:1.21-alpine
+
+    WORKDIR /app
+
+    # Configure git with secret token
+    RUN --mount=type=secret,id=GITHUB_TOKEN \
+        git config --global url."https://$(cat /run/secrets/GITHUB_TOKEN)@github.com/".insteadOf "https://github.com/"
+
+    # Download private dependencies
+    COPY go.mod go.sum ./
+    RUN go mod download
+
+    # Clear git config (remove token)
+    RUN git config --global --unset url."https://github.com/".insteadOf
+
+    COPY . .
+    RUN go build -o app
+    ```
+  </Tab>
+
+  <Tab title="Private Python Packages">
+    ```dockerfile
+    FROM python:3.11-slim
+
+    WORKDIR /app
+
+    # Install from private PyPI
+    RUN --mount=type=secret,id=PIP_INDEX_URL \
+        PIP_INDEX_URL=$(cat /run/secrets/PIP_INDEX_URL) && \
+        pip install --index-url ${PIP_INDEX_URL} -r requirements.txt
+
+    COPY . .
+    ```
+  </Tab>
+
+  <Tab title="Multiple Secrets">
+    ```dockerfile
+    FROM node:18-alpine
+
+    WORKDIR /app
+
+    # Use multiple secrets
+    RUN --mount=type=secret,id=NPM_TOKEN \
+        --mount=type=secret,id=GITHUB_TOKEN \
+        NPM_TOKEN=$(cat /run/secrets/NPM_TOKEN) && \
+        GITHUB_TOKEN=$(cat /run/secrets/GITHUB_TOKEN) && \
+        echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > .npmrc && \
+        git config --global url."https://${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/" && \
+        npm install && \
+        rm .npmrc && \
+        git config --global --unset url."https://github.com/".insteadOf
+
+    COPY . .
+    RUN npm run build
+    ```
+  </Tab>
+</Tabs>
+
+### Build Secrets vs Build Arguments
+
+<Tabs>
+  <Tab title="Build Secrets ✅">
+    **When to use:**
+    - API tokens
+    - Registry credentials
+    - SSH keys
+    - Private package tokens
+
+    **Security:**
+    ```bash
+    ✅ Not stored in image layers
+    ✅ Not visible in docker history
+    ✅ Automatically cleaned up
+    ✅ Safe for sensitive data
+    ```
+
+    **Example:**
+    ```dockerfile
+    RUN --mount=type=secret,id=NPM_TOKEN \
+        npm install
+    ```
+  </Tab>
+
+  <Tab title="Build Arguments ⚠️">
+    **When to use:**
+    - Build configuration
+    - Version numbers
+    - Feature flags
+    - Public URLs
+
+    **Security:**
+    ```bash
+    ❌ Stored in image layers
+    ❌ Visible in docker history
+    ❌ Persisted in final image
+    ⚠️ NOT safe for secrets
+    ```
+
+    **Example:**
+    ```dockerfile
+    ARG VERSION=1.0.0
+    LABEL version="${VERSION}"
+    ```
+  </Tab>
+</Tabs>
+
+## Preview-Specific Variables
+
+Configure environment variables specifically for preview deployments:
+
+<Tabs>
+  <Tab title="Preview Environment">
+    ```bash
+    # Preview Environment Variables
+    NODE_ENV=preview
+    DATABASE_URL=postgresql://preview_user:pass@db:5432/preview_db
+    ENABLE_DEBUG=true
+    DISABLE_ANALYTICS=true
+    API_URL=https://${DOKPLOY_DEPLOY_URL}/api
+    ```
+
+    <Note>
+      `${DOKPLOY_DEPLOY_URL}` is automatically replaced with the preview URL.
+    </Note>
+  </Tab>
+
+  <Tab title="Preview Build Args">
+    ```bash
+    # Preview Build Arguments
+    NODE_ENV=preview
+    NEXT_PUBLIC_API_URL=https://${DOKPLOY_DEPLOY_URL}/api
+    NEXT_PUBLIC_ENVIRONMENT=preview
+    ENABLE_DEBUGGING=true
+    ```
+  </Tab>
+
+  <Tab title="Preview Build Secrets">
+    ```bash
+    # Preview Build Secrets (separate credentials)
+    NPM_TOKEN=${PREVIEW_NPM_TOKEN}
+    SENTRY_AUTH_TOKEN=${PREVIEW_SENTRY_TOKEN}
+    ```
+  </Tab>
+</Tabs>
+
+## Variable Precedence
+
+When the same variable is defined in multiple places:
+
+```
+1. Service Environment Variables (highest priority)
+   ↓
+2. Preview Environment Variables (for preview deployments)
+   ↓
+3. Project Environment Variables
+   ↓
+4. System Defaults (lowest priority)
+```
+
+**Example:**
+```bash
+# Project level
+LOG_LEVEL=info
+DATABASE_URL=postgresql://prod_db
+
+# Service level
+LOG_LEVEL=debug
+
+# Result in container
+LOG_LEVEL=debug          ✅ (service overrides project)
+DATABASE_URL=postgresql://prod_db  ✅ (from project)
+```
+
+## Security Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Build Secrets" icon="shield">
+    For sensitive build-time data:
+    ```dockerfile
+    RUN --mount=type=secret,id=TOKEN
+    ```
+  </Card>
+
+  <Card title="Avoid Hardcoding" icon="code">
+    Never commit secrets to code:
+    ```bash
+    ❌ API_KEY="abc123" in code
+    ✅ API_KEY in environment
+    ```
+  </Card>
+
+  <Card title="Rotate Credentials" icon="rotate">
+    Regularly update sensitive values:
+    ```bash
+    1. Generate new token
+    2. Update in Dokploy
+    3. Redeploy services
+    4. Revoke old token
+    ```
+  </Card>
+
+  <Card title="Limit Access" icon="lock">
+    Restrict who can view/edit variables:
+    ```bash
+    - Role-based access control
+    - Audit logs
+    - Member permissions
+    ```
+  </Card>
+</CardGroup>
+
+## Accessing Variables in Applications
+
+<Tabs>
+  <Tab title="Node.js">
+    ```javascript
+    // Access environment variables
+    const port = process.env.PORT || 3000;
+    const dbUrl = process.env.DATABASE_URL;
+    const apiKey = process.env.API_KEY;
+
+    // Using dotenv (if .env file created)
+    require('dotenv').config();
+    console.log(process.env.NODE_ENV);
+    ```
+  </Tab>
+
+  <Tab title="Python">
+    ```python
+    import os
+    from dotenv import load_dotenv
+
+    # Load from .env file (if created)
+    load_dotenv()
+
+    # Access variables
+    port = int(os.getenv('PORT', 8000))
+    db_url = os.environ['DATABASE_URL']
+    api_key = os.getenv('API_KEY')
+    ```
+  </Tab>
+
+  <Tab title="Go">
+    ```go
+    package main
+
+    import (
+        "os"
+        "github.com/joho/godotenv"
+    )
+
+    func main() {
+        // Load .env file (if created)
+        godotenv.Load()
+
+        // Access variables
+        port := os.Getenv("PORT")
+        dbURL := os.Getenv("DATABASE_URL")
+        apiKey := os.Getenv("API_KEY")
+    }
+    ```
+  </Tab>
+
+  <Tab title="PHP">
+    ```php
+    <?php
+    // Load .env file (if using vlucas/phpdotenv)
+    $dotenv = Dotenv\Dotenv::createImmutable(__DIR__);
+    $dotenv->load();
+
+    // Access variables
+    $port = $_ENV['PORT'] ?? 8080;
+    $dbUrl = $_ENV['DATABASE_URL'];
+    $apiKey = getenv('API_KEY');
+    ```
+  </Tab>
+</Tabs>
+
+## Troubleshooting
+
+### Variable Not Available in Container
+
+<Steps>
+  <Step title="Check Variable Name">
+    ```bash
+    # Verify exact name (case-sensitive)
+    DATABASE_URL ✅
+    database_url ❌
+    ```
+  </Step>
+
+  <Step title="Restart/Redeploy">
+    ```bash
+    Changes require:
+    - Restart (quick, uses existing image)
+    - Redeploy (full rebuild)
+    ```
+  </Step>
+
+  <Step title="Verify in Container">
+    ```bash
+    # Access container terminal
+    docker exec -it myapp sh
+
+    # List all environment variables
+    env | grep DATABASE_URL
+
+    # Check .env file (if created)
+    cat .env
+    ```
+  </Step>
+</Steps>
+
+### Build Failing with Secrets
+
+```bash
+Error: secret required but no secret provider
+
+Solution:
+1. Verify build secrets are configured in Dokploy
+2. Check secret IDs match Dockerfile:
+   
+   Dokploy: NPM_TOKEN=abc123
+   Dockerfile: --mount=type=secret,id=NPM_TOKEN ✅
+   
+3. Ensure using BuildKit:
+   export DOCKER_BUILDKIT=1
+```
+
+### Special Characters Breaking Variables
+
+```bash
+# Problem
+PASSWORD=p@ss$word  # $ interpreted as variable
+
+# Solution: Use quotes
+PASSWORD="p@ss$word"  ✅
+
+# Or escape special characters
+PASSWORD=p@ss\$word  ✅
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Applications" icon="laptop-code" href="/deployment/applications">
+    Learn about deploying applications
+  </Card>
+  <Card title="Rollbacks" icon="rotate-left" href="/deployment/rollbacks">
+    Understand rollback functionality
+  </Card>
+</CardGroup>

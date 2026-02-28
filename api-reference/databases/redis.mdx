@@ -1,0 +1,386 @@
+---
+title: Redis
+description: API endpoints for managing Redis databases in Dokploy
+---
+
+## Overview
+
+The Redis API allows you to create, manage, deploy, and monitor Redis database instances. Redis databases run as Docker containers with support for password authentication, external port configuration, and resource management.
+
+## Create Redis Database
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.create \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "production-redis",
+    "appName": "prod-redis",
+    "databasePassword": "securePassword123!",
+    "dockerImage": "redis:8",
+    "environmentId": "env_123456",
+    "description": "Production Redis cache"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "redisId": "redis_abc123",
+  "name": "production-redis",
+  "appName": "prod-redis",
+  "dockerImage": "redis:8",
+  "applicationStatus": "idle",
+  "createdAt": "2024-02-28T12:00:00Z"
+}
+```
+</ResponseExample>
+
+### Request Body
+
+<ParamField path="name" type="string" required>
+  Display name for the Redis database (minimum 1 character)
+</ParamField>
+
+<ParamField path="appName" type="string" required>
+  Unique application name used for Docker container naming (minimum 1 character)
+</ParamField>
+
+<ParamField path="databasePassword" type="string" required>
+  Password for Redis authentication
+</ParamField>
+
+<ParamField path="environmentId" type="string" required>
+  ID of the environment where the database will be deployed
+</ParamField>
+
+<ParamField path="dockerImage" type="string" default="redis:8">
+  Docker image to use for Redis (e.g., redis:8, redis:7, redis:6)
+</ParamField>
+
+<ParamField path="description" type="string" nullable>
+  Optional description for the database instance
+</ParamField>
+
+<ParamField path="serverId" type="string" nullable>
+  ID of the server where the database should be deployed (required in cloud environments)
+</ParamField>
+
+## Get Redis Database
+
+Retrieve details about a specific Redis database instance.
+
+<RequestExample>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/redis.one?redisId=redis_abc123" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+</RequestExample>
+
+### Query Parameters
+
+<ParamField query="redisId" type="string" required>
+  Unique identifier of the Redis database
+</ParamField>
+
+## Deploy Redis Database
+
+Deploy or redeploy a Redis database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.deploy \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redisId": "redis_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="redisId" type="string" required>
+  ID of the Redis database to deploy
+</ParamField>
+
+## Start Redis Database
+
+Start a stopped Redis database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.start \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redisId": "redis_abc123"
+  }'
+```
+</RequestExample>
+
+## Stop Redis Database
+
+Stop a running Redis database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.stop \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redisId": "redis_abc123"
+  }'
+```
+</RequestExample>
+
+## Reload Redis Database
+
+Reload (restart) a Redis database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.reload \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redisId": "redis_abc123",
+    "appName": "prod-redis"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="redisId" type="string" required>
+  ID of the Redis database to reload
+</ParamField>
+
+<ParamField path="appName" type="string" required>
+  Application name of the Redis database (minimum 1 character)
+</ParamField>
+
+## Update Redis Database
+
+Update Redis database configuration, including password, resources, and Docker image.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.update \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redisId": "redis_abc123",
+    "name": "production-redis-updated",
+    "databasePassword": "newSecurePassword456!",
+    "memoryLimit": "2g",
+    "cpuLimit": "1.5"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="redisId" type="string" required>
+  ID of the Redis database to update (minimum 1 character)
+</ParamField>
+
+<ParamField path="name" type="string">
+  Updated display name (minimum 1 character)
+</ParamField>
+
+<ParamField path="appName" type="string">
+  Updated application name (minimum 1 character)
+</ParamField>
+
+<ParamField path="databasePassword" type="string">
+  Updated database password
+</ParamField>
+
+<ParamField path="dockerImage" type="string" default="redis:8">
+  Updated Docker image version
+</ParamField>
+
+<ParamField path="memoryReservation" type="string" nullable>
+  Memory reservation (e.g., "512m", "1g")
+</ParamField>
+
+<ParamField path="memoryLimit" type="string" nullable>
+  Memory limit (e.g., "1g", "2g")
+</ParamField>
+
+<ParamField path="cpuReservation" type="string" nullable>
+  CPU reservation (e.g., "0.5", "1.0")
+</ParamField>
+
+<ParamField path="cpuLimit" type="string" nullable>
+  CPU limit (e.g., "1.0", "2.0")
+</ParamField>
+
+<ParamField path="command" type="string" nullable>
+  Custom command to run in the container
+</ParamField>
+
+<ParamField path="args" type="array" nullable>
+  Command line arguments for the Redis server
+</ParamField>
+
+<ParamField path="externalPort" type="number" nullable>
+  External port to expose Redis
+</ParamField>
+
+## Save Environment Variables
+
+Update environment variables for the Redis database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.saveEnvironment \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redisId": "redis_abc123",
+    "env": "REDIS_MAXMEMORY=2gb\nREDIS_MAXMEMORY_POLICY=allkeys-lru"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="redisId" type="string" required>
+  ID of the Redis database
+</ParamField>
+
+<ParamField path="env" type="string" nullable>
+  Environment variables in KEY=VALUE format, separated by newlines
+</ParamField>
+
+## Save External Port
+
+Configure external port mapping for the Redis database.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.saveExternalPort \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redisId": "redis_abc123",
+    "externalPort": 6379
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="redisId" type="string" required>
+  ID of the Redis database
+</ParamField>
+
+<ParamField path="externalPort" type="number" nullable required>
+  Port number to expose Redis externally. Set to null to remove external port mapping.
+</ParamField>
+
+## Change Status
+
+Manually update the application status of a Redis database.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.changeStatus \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redisId": "redis_abc123",
+    "applicationStatus": "done"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="redisId" type="string" required>
+  ID of the Redis database
+</ParamField>
+
+<ParamField path="applicationStatus" type="string" required>
+  New status. Options: `idle`, `running`, `done`, `error`
+</ParamField>
+
+## Move Redis Database
+
+Move a Redis database to a different environment.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.move \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redisId": "redis_abc123",
+    "targetEnvironmentId": "env_789xyz"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="redisId" type="string" required>
+  ID of the Redis database to move
+</ParamField>
+
+<ParamField path="targetEnvironmentId" type="string" required>
+  ID of the destination environment
+</ParamField>
+
+## Rebuild Redis Database
+
+Rebuild the Redis database container from scratch.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.rebuild \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redisId": "redis_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="redisId" type="string" required>
+  ID of the Redis database to rebuild
+</ParamField>
+
+## Remove Redis Database
+
+Delete a Redis database and all associated resources.
+
+<Warning>
+  This action is irreversible. All database data will be permanently deleted.
+</Warning>
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/redis.remove \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redisId": "redis_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="redisId" type="string" required>
+  ID of the Redis database to remove
+</ParamField>
+
+## Notes
+
+Redis databases in Dokploy do not support automated backups through the backup API. Consider using Redis persistence features (RDB/AOF) or external backup solutions for data durability.

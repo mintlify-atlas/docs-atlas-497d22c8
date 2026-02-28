@@ -1,0 +1,527 @@
+---
+title: Preview Deployments
+description: Automatically deploy and test pull requests with preview environments
+---
+
+Preview deployments allow you to automatically create temporary environments for pull requests, enabling you to test changes before merging to production.
+
+## Overview
+
+When enabled, Dokploy automatically:
+1. Detects new pull requests
+2. Creates an isolated deployment
+3. Assigns a unique preview URL
+4. Updates the PR with the deployment status
+5. Cleans up when the PR is closed or merged
+
+<Note>
+  Preview deployments are only available for applications using GitHub, GitLab, Bitbucket, or Gitea as source providers.
+</Note>
+
+## Enabling Preview Deployments
+
+<Steps>
+  <Step title="Navigate to Application">
+    Open your application settings in Dokploy.
+  </Step>
+
+  <Step title="Enable Preview Deployments">
+    Go to the "Preview Deployments" tab and toggle the feature on.
+  </Step>
+
+  <Step title="Configure Settings">
+    Set the following options:
+
+    - **Preview Wildcard Domain**: Base domain for preview URLs
+    - **Preview Limit**: Maximum number of concurrent previews (default: 3)
+    - **Preview Port**: Application port for the preview (default: 3000)
+    - **Preview Path**: Base path for the application (default: /)
+    - **Preview HTTPS**: Enable SSL for preview deployments
+    - **Require Collaborator Permissions**: Restrict previews to repository collaborators only
+  </Step>
+
+  <Step title="Save Configuration">
+    Click "Save" to activate preview deployments.
+  </Step>
+</Steps>
+
+## Preview URL Structure
+
+Dokploy generates unique URLs for each preview deployment:
+
+```bash
+# Pattern
+<branch-name>-<pr-number>.<wildcard-domain>
+
+# Examples
+feature-auth-123.preview.myapp.com
+bugfix-api-456.preview.myapp.com
+release-v2-789.preview.myapp.com
+```
+
+<Warning>
+  Ensure your wildcard domain is configured with a wildcard DNS record:
+  ```
+  *.preview.myapp.com → your-server-ip
+  ```
+</Warning>
+
+## Preview Configuration
+
+### Environment Variables
+
+Define preview-specific environment variables:
+
+```bash
+# Preview Environment Variables
+NODE_ENV=preview
+DEBUG=true
+API_URL=https://${DOKPLOY_DEPLOY_URL}/api
+ENABLE_ANALYTICS=false
+```
+
+<Note>
+  `DOKPLOY_DEPLOY_URL` is automatically injected and contains the full preview URL.
+</Note>
+
+### Build Arguments
+
+Override build arguments for preview builds:
+
+```bash
+# Preview Build Arguments
+NEXT_PUBLIC_API_URL=${DOKPLOY_DEPLOY_URL}/api
+NEXT_PUBLIC_ENV=preview
+BUILD_ID=${PR_NUMBER}
+```
+
+### Build Secrets
+
+Use separate credentials for preview deployments:
+
+```bash
+# Preview Build Secrets
+NPM_TOKEN=${PREVIEW_NPM_TOKEN}
+GITHUB_TOKEN=${PREVIEW_GITHUB_TOKEN}
+```
+
+### Custom Labels
+
+Add Docker labels to preview containers:
+
+```json
+[
+  "preview=true",
+  "pr.number=${PR_NUMBER}",
+  "pr.branch=${BRANCH_NAME}"
+]
+```
+
+## Security Configuration
+
+### Require Collaborator Permissions
+
+When enabled, preview deployments only trigger for users with write access to the repository:
+
+<Tabs>
+  <Tab title="Enabled (Recommended)">
+    ```
+    ✅ Repository collaborators → Preview created
+    ❌ External contributors → Preview skipped
+    ```
+
+    <Note>
+      This prevents malicious code execution from untrusted contributors.
+    </Note>
+  </Tab>
+
+  <Tab title="Disabled">
+    ```
+    ⚠️ All pull requests → Preview created
+    ```
+
+    <Warning>
+      Only disable if you trust all contributors. External PRs could execute arbitrary code.
+    </Warning>
+  </Tab>
+</Tabs>
+
+### Watch Paths
+
+Limit preview deployments to specific file changes:
+
+```bash
+# Only deploy previews when these paths change
+/apps/frontend/**
+/packages/ui/**
+/shared/**
+```
+
+If configured, previews only deploy when the PR modifies files matching these patterns.
+
+## Preview Lifecycle
+
+### 1. Pull Request Opened
+
+<Steps>
+  <Step title="Webhook Received">
+    Dokploy receives webhook from your Git provider.
+  </Step>
+
+  <Step title="Permission Check">
+    If "Require Collaborator Permissions" is enabled, verify the PR author has write access.
+  </Step>
+
+  <Step title="Watch Path Check">
+    If watch paths are configured, verify at least one modified file matches.
+  </Step>
+
+  <Step title="Deployment Created">
+    Dokploy creates a new preview deployment with:
+    ```yaml
+    Name: pr-${PR_NUMBER}
+    Branch: ${PR_BRANCH}
+    URL: ${BRANCH}-${PR_NUMBER}.${WILDCARD_DOMAIN}
+    ```
+  </Step>
+
+  <Step title="Build & Deploy">
+    Application is built using preview-specific configuration.
+  </Step>
+
+  <Step title="Status Updated">
+    Deployment URL is posted back to the pull request.
+  </Step>
+</Steps>
+
+### 2. Pull Request Updated
+
+```bash
+# New commits pushed
+git push origin feature-branch
+
+# Dokploy automatically:
+1. Detects the update
+2. Rebuilds the preview
+3. Updates the deployment
+4. Posts new status to PR
+```
+
+### 3. Pull Request Closed/Merged
+
+<Steps>
+  <Step title="Webhook Received">
+    Dokploy detects the PR was closed or merged.
+  </Step>
+
+  <Step title="Cleanup Initiated">
+    Preview deployment is automatically removed:
+    ```bash
+    - Stop container
+    - Remove images
+    - Delete domains
+    - Clean up volumes (optional)
+    ```
+  </Step>
+
+  <Step title="Resources Released">
+    Preview slot becomes available for new PRs.
+  </Step>
+</Steps>
+
+## Preview Limits
+
+Control resource usage by setting a preview limit:
+
+```
+Preview Limit: 3
+
+Active Previews:
+✅ PR #123 - feature-auth
+✅ PR #124 - bugfix-api
+✅ PR #125 - new-ui
+
+New PR #126:
+❌ Skipped (limit reached)
+
+When PR #123 closes:
+✅ PR #126 can now deploy
+```
+
+<Note>
+  When the limit is reached, oldest previews are not automatically removed. Close PRs to free up slots.
+</Note>
+
+## Managing Preview Deployments
+
+### Viewing Previews
+
+Access all active previews in your application:
+
+1. Navigate to "Preview Deployments" tab
+2. View list of active previews with:
+   - PR number and title
+   - Branch name
+   - Preview URL
+   - Deployment status
+   - Created date
+
+### Manual Redeployment
+
+Redeploy a preview without pushing new commits:
+
+<CodeGroup>
+```bash UI
+1. Open preview deployment
+2. Click "Redeploy"
+3. Monitor build logs
+```
+
+```bash API
+POST /api/preview-deployment/redeploy
+{
+  "previewDeploymentId": "preview_abc123",
+  "title": "Manual redeploy"
+}
+```
+</CodeGroup>
+
+### Manual Deletion
+
+Remove a preview before the PR closes:
+
+```bash
+1. Open preview deployments list
+2. Click delete icon next to preview
+3. Confirm deletion
+```
+
+<Warning>
+  Deleting a preview doesn't close the PR. It only removes the deployment.
+</Warning>
+
+## SSL/TLS Configuration
+
+### Enable HTTPS
+
+<Tabs>
+  <Tab title="Let's Encrypt">
+    Automatically provision SSL certificates:
+
+    ```yaml
+    Preview HTTPS: Enabled
+    Certificate Type: Let's Encrypt
+    ```
+
+    <Note>
+      Requires valid wildcard DNS record and reachable server.
+    </Note>
+  </Tab>
+
+  <Tab title="Custom Certificate">
+    Use your own wildcard certificate:
+
+    ```yaml
+    Preview HTTPS: Enabled
+    Certificate Type: Custom
+    Certificate: <wildcard-cert>
+    Private Key: <private-key>
+    ```
+  </Tab>
+
+  <Tab title="Disabled">
+    Preview deployments use HTTP only:
+
+    ```
+    http://feature-123.preview.myapp.com
+    ```
+  </Tab>
+</Tabs>
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Frontend Testing" icon="palette">
+    Review UI changes before merging:
+    - Design updates
+    - New features
+    - Bug fixes
+    - Responsive layouts
+  </Card>
+
+  <Card title="Client Demos" icon="presentation">
+    Share working features with stakeholders:
+    - Preview new functionality
+    - Collect feedback
+    - Validate requirements
+  </Card>
+
+  <Card title="QA Testing" icon="bug">
+    Test changes in isolation:
+    - Regression testing
+    - Cross-browser testing
+    - Integration testing
+  </Card>
+
+  <Card title="API Testing" icon="code">
+    Test backend changes:
+    - New endpoints
+    - Database migrations
+    - Third-party integrations
+  </Card>
+</CardGroup>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Set Reasonable Limits">
+    Configure preview limits based on available resources:
+    
+    ```bash
+    # Small server (2GB RAM)
+    Preview Limit: 2-3
+    
+    # Medium server (4GB RAM)
+    Preview Limit: 5-7
+    
+    # Large server (8GB+ RAM)
+    Preview Limit: 10+
+    ```
+  </Accordion>
+
+  <Accordion title="Use Watch Paths">
+    Avoid unnecessary deployments:
+    
+    ```bash
+    # Only deploy when app code changes
+    /src/**
+    /public/**
+    package.json
+    
+    # Don't deploy for documentation changes
+    # /docs/** - not included
+    # README.md - not included
+    ```
+  </Accordion>
+
+  <Accordion title="Enable Collaborator Restrictions">
+    Always require collaborator permissions for security:
+    
+    ```yaml
+    Require Collaborator Permissions: true ✅
+    ```
+  </Accordion>
+
+  <Accordion title="Use Preview-Specific Variables">
+    Isolate preview environments:
+    
+    ```bash
+    # Use separate databases
+    DATABASE_URL=postgresql://preview_${PR_NUMBER}
+    
+    # Disable external services
+    ENABLE_EMAIL=false
+    ENABLE_ANALYTICS=false
+    
+    # Use test credentials
+    STRIPE_KEY=${STRIPE_TEST_KEY}
+    ```
+  </Accordion>
+
+  <Accordion title="Set Expiration Policies">
+    Regularly clean up old previews:
+    
+    ```bash
+    # Close stale PRs
+    # Delete inactive previews
+    # Monitor resource usage
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+### Preview Not Created
+
+<Steps>
+  <Step title="Check Collaborator Status">
+    If "Require Collaborator Permissions" is enabled:
+    ```
+    ✓ PR author must have write access
+    ✓ Check repository permissions
+    ✓ Verify organization membership
+    ```
+  </Step>
+
+  <Step title="Verify Watch Paths">
+    If watch paths are configured:
+    ```bash
+    # PR must modify matching files
+    git diff --name-only origin/main...feature-branch
+    ```
+  </Step>
+
+  <Step title="Check Preview Limit">
+    ```
+    Active Previews: 3/3 (limit reached)
+    → Close a PR to free up a slot
+    ```
+  </Step>
+
+  <Step title="Review Webhook Logs">
+    Check webhook delivery in your Git provider:
+    ```
+    Recent Deliveries → View Response
+    ```
+  </Step>
+</Steps>
+
+### SSL Certificate Issues
+
+```bash
+# Verify DNS
+dig *.preview.myapp.com
+
+# Verify wildcard points to server
+*.preview.myapp.com. → 1.2.3.4
+
+# Check Let's Encrypt rate limits
+# https://letsencrypt.org/docs/rate-limits/
+```
+
+### Preview URL Not Accessible
+
+<Steps>
+  <Step title="Check Deployment Status">
+    ```
+    Status: done ✅
+    Status: error ❌ (check logs)
+    ```
+  </Step>
+
+  <Step title="Verify Port Configuration">
+    ```
+    Preview Port: 3000
+    Application Port: 3000
+    → Must match
+    ```
+  </Step>
+
+  <Step title="Check Traefik Routing">
+    ```bash
+    # View Traefik logs
+    docker logs dokploy-traefik
+    ```
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Rollbacks" icon="rotate-left" href="/deployment/rollbacks">
+    Learn how to rollback failed deployments
+  </Card>
+  <Card title="Environment Variables" icon="key" href="/deployment/environment-variables">
+    Configure environment-specific variables
+  </Card>
+</CardGroup>

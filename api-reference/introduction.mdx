@@ -1,33 +1,203 @@
 ---
-title: 'Introduction'
-description: 'Example section for showcasing API endpoints'
+title: API Introduction
+description: Learn how to programmatically manage your Dokploy instance using the tRPC-based API
 ---
 
-<Note>
-  If you're not looking to build API reference documentation, you can delete
-  this section by removing the api-reference folder.
-</Note>
+The Dokploy API allows you to programmatically manage all aspects of your self-hosted Platform as a Service. Deploy applications, manage databases, configure domains, and orchestrate your entire infrastructure through a powerful API built on tRPC.
 
-## Welcome
+## Base URL
 
-There are two ways to build API documentation: [OpenAPI](https://mintlify.com/docs/api-playground/openapi/setup) and [MDX components](https://mintlify.com/docs/api-playground/mdx/configuration). For the starter kit, we are using the following OpenAPI specification.
+All API requests should be made to your Dokploy instance:
 
-<Card
-  title="Plant Store Endpoints"
-  icon="leaf"
-  href="https://github.com/mintlify/starter/blob/main/api-reference/openapi.json"
->
-  View the OpenAPI specification file
-</Card>
+```
+https://your-dokploy-instance.com/api/trpc
+```
 
-## Authentication
+Replace `your-dokploy-instance.com` with your actual Dokploy domain.
 
-All API endpoints are authenticated using Bearer tokens and picked up from the specification file.
+## API Architecture
+
+Dokploy uses [tRPC](https://trpc.io/) (TypeScript Remote Procedure Call) as its API framework. tRPC provides end-to-end type safety and eliminates the need for traditional REST endpoints or GraphQL schemas.
+
+### Key Characteristics
+
+- **Type-safe**: Full TypeScript support with automatic type inference
+- **Procedure-based**: APIs are organized into routers with procedures instead of traditional REST endpoints
+- **Real-time**: Built-in support for subscriptions and WebSocket connections
+- **Validation**: Automatic request/response validation using Zod schemas
+
+### API Format
+
+All tRPC requests follow this pattern:
+
+```
+POST /api/trpc/{router}.{procedure}
+```
+
+For example:
+- `project.create` - Create a new project
+- `application.deploy` - Deploy an application
+- `docker.getContainers` - Get Docker containers
+
+## Available API Routers
+
+The Dokploy API is organized into the following routers:
+
+| Router | Description |
+|--------|-------------|
+| `admin` | System administration and monitoring setup |
+| `application` | Manage applications and deployments |
+| `backup` | Backup and restore operations |
+| `certificates` | SSL/TLS certificate management |
+| `compose` | Docker Compose services |
+| `deployment` | Deployment history and logs |
+| `docker` | Docker container operations |
+| `domain` | Domain and DNS configuration |
+| `environment` | Environment management |
+| `mariadb` | MariaDB database services |
+| `mongo` | MongoDB database services |
+| `mysql` | MySQL database services |
+| `postgres` | PostgreSQL database services |
+| `project` | Project management |
+| `redis` | Redis database services |
+| `registry` | Docker registry configuration |
+| `security` | Basic authentication for applications |
+| `server` | Server management |
+| `settings` | Dokploy instance settings |
+| `user` | User and API key management |
+
+## Request Format
+
+### Query Procedures (GET)
+
+For query procedures, parameters are sent as URL query parameters:
+
+```bash
+GET /api/trpc/project.one?input={"projectId":"abc123"}
+```
+
+### Mutation Procedures (POST)
+
+For mutation procedures, parameters are sent in the request body:
+
+```bash
+POST /api/trpc/project.create
+Content-Type: application/json
+
+{
+  "name": "My Project",
+  "description": "A new project",
+  "env": "production"
+}
+```
+
+## Response Format
+
+All successful API responses follow this structure:
 
 ```json
-"security": [
-  {
-    "bearerAuth": []
+{
+  "result": {
+    "data": {
+      // Response data here
+    }
   }
-]
+}
 ```
+
+### Success Response Example
+
+```json
+{
+  "result": {
+    "data": {
+      "id": "proj_abc123",
+      "name": "My Project",
+      "description": "A new project",
+      "createdAt": "2024-01-15T10:30:00Z"
+    }
+  }
+}
+```
+
+### Error Response Example
+
+```json
+{
+  "error": {
+    "message": "Project not found",
+    "code": "NOT_FOUND",
+    "data": {
+      "code": "NOT_FOUND",
+      "httpStatus": 404,
+      "path": "project.one"
+    }
+  }
+}
+```
+
+## Error Codes
+
+The API uses standard tRPC error codes:
+
+| Code | HTTP Status | Description |
+|------|-------------|-------------|
+| `BAD_REQUEST` | 400 | Invalid request parameters |
+| `UNAUTHORIZED` | 401 | Missing or invalid authentication |
+| `FORBIDDEN` | 403 | Insufficient permissions |
+| `NOT_FOUND` | 404 | Resource not found |
+| `TIMEOUT` | 408 | Request timeout |
+| `CONFLICT` | 409 | Resource conflict |
+| `PRECONDITION_FAILED` | 412 | Precondition failed |
+| `PAYLOAD_TOO_LARGE` | 413 | Request payload too large |
+| `INTERNAL_SERVER_ERROR` | 500 | Server error |
+
+## Rate Limiting
+
+<Info>
+API keys can be configured with rate limiting to control API usage. When creating an API key, you can set:
+- **Rate limit window**: Time window in milliseconds
+- **Maximum requests**: Maximum requests allowed in the time window
+- **Request limits**: Remaining requests with refill intervals
+</Info>
+
+If you exceed the rate limit, you'll receive a `429 TOO_MANY_REQUESTS` error:
+
+```json
+{
+  "error": {
+    "message": "Rate limit exceeded",
+    "code": "TOO_MANY_REQUESTS"
+  }
+}
+```
+
+## OpenAPI Specification
+
+Dokploy provides an OpenAPI 3.0 specification for API documentation and client generation. The OpenAPI spec is available at:
+
+```
+https://your-dokploy-instance.com/api/openapi.json
+```
+
+You can use this specification with tools like:
+- **Swagger UI**: Interactive API documentation
+- **Postman**: Import and test API endpoints
+- **OpenAPI Generator**: Generate client libraries
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/api-reference/authentication">
+    Learn how to authenticate API requests using API keys
+  </Card>
+  <Card title="Projects" icon="folder" href="/api-reference/projects">
+    Create and manage projects
+  </Card>
+  <Card title="Applications" icon="rocket" href="/api-reference/applications">
+    Deploy and manage applications
+  </Card>
+  <Card title="Databases" icon="database" href="/api-reference/databases">
+    Manage database services
+  </Card>
+</CardGroup>

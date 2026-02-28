@@ -1,0 +1,595 @@
+---
+title: Docker Compose Deployments
+description: Deploy multi-container applications using Docker Compose on Dokploy
+---
+
+Dokploy provides full support for Docker Compose, enabling you to deploy complex multi-container applications with a single configuration file. This is ideal for applications requiring multiple services like databases, caches, message queues, and background workers.
+
+## Creating a Compose Service
+
+<Steps>
+  <Step title="Add Compose Service">
+    1. Navigate to your project
+    2. Click "Add Service" → "Compose"
+    3. Enter a name for your compose setup
+  </Step>
+
+  <Step title="Choose Source Type">
+    Select how to provide your docker-compose.yml:
+
+    - **GitHub/GitLab/Bitbucket/Gitea**: Load from Git repository
+    - **Custom Git**: Use any Git repository URL
+    - **Raw**: Paste docker-compose.yml content directly
+  </Step>
+
+  <Step title="Configure & Deploy">
+    1. Provide compose file path or content
+    2. Set environment variables
+    3. Click "Deploy" to start all services
+  </Step>
+</Steps>
+
+## Source Types
+
+<Tabs>
+  <Tab title="Git Repository">
+    Load docker-compose.yml from a Git repository.
+
+    ### Configuration
+
+    ```yaml
+    # Repository structure
+    /
+    ├── docker-compose.yml
+    ├── app/
+    └── config/
+    ```
+
+    **Compose Path**: Path to your docker-compose.yml file
+    ```
+    docker-compose.yml (root)
+    docker/docker-compose.yml
+    deployments/production.yml
+    ```
+
+    <Note>
+      Dokploy clones the repository and uses the compose file at the specified path.
+    </Note>
+  </Tab>
+
+  <Tab title="Raw Compose">
+    Paste your docker-compose.yml content directly into Dokploy.
+
+    ```yaml
+    version: '3.8'
+    services:
+      web:
+        image: nginx:latest
+        ports:
+          - "80:80"
+      
+      app:
+        build: .
+        environment:
+          - NODE_ENV=production
+        depends_on:
+          - db
+      
+      db:
+        image: postgres:15
+        volumes:
+          - db_data:/var/lib/postgresql/data
+    
+    volumes:
+      db_data:
+    ```
+
+    <Note>
+      This is ideal for templates or simple compose files that don't require version control.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Compose Features
+
+### Service Loading
+
+Dokploy automatically parses your docker-compose.yml and displays all services:
+
+```yaml
+services:
+  frontend:
+    image: myapp/frontend:latest
+    ports:
+      - "3000:3000"
+  
+  backend:
+    image: myapp/backend:latest
+    ports:
+      - "8000:8000"
+  
+  database:
+    image: postgres:15
+```
+
+After deployment, you can:
+- View logs for individual services
+- Monitor resource usage per service
+- Access terminal for each service
+- Manage service-specific domains
+
+### Volume Mounts
+
+Access and manage volumes for each service:
+
+```yaml
+services:
+  app:
+    volumes:
+      - app_data:/data
+      - ./config:/etc/app/config:ro
+
+volumes:
+  app_data:
+```
+
+Dokploy displays:
+- Volume name and mount path
+- Volume type (named volume or bind mount)
+- Read/write permissions
+- Size and usage
+
+### Domain Management
+
+Assign domains to specific services in your compose stack:
+
+<Steps>
+  <Step title="Add Domain">
+    Navigate to Domains tab and add a domain for a specific service.
+  </Step>
+
+  <Step title="Configure Service">
+    Select the target service from your compose file:
+    
+    ```yaml
+    services:
+      web:
+        ports:
+          - "80:80"  # This service can have a domain
+    ```
+  </Step>
+
+  <Step title="Automatic Traefik Labels">
+    Dokploy automatically injects Traefik labels for routing:
+
+    ```yaml
+    services:
+      web:
+        labels:
+          - traefik.enable=true
+          - traefik.http.routers.web.rule=Host(`example.com`)
+          - traefik.http.services.web.loadbalancer.server.port=80
+    ```
+  </Step>
+</Steps>
+
+## Advanced Configuration
+
+### Isolated Deployments
+
+Enable isolated deployments to prevent service name conflicts:
+
+```yaml
+# Original
+services:
+  web:
+    container_name: web
+
+# With isolation (Dokploy transforms to)
+services:
+  web:
+    container_name: myapp-abc123-web
+```
+
+<Note>
+  Isolated deployments append a unique suffix to all service names, networks, and volumes.
+</Note>
+
+### Randomize Compose
+
+Generate unique service names with a custom suffix:
+
+```bash
+# Original service name
+myapp-web
+
+# With suffix "staging"
+myapp-staging-web
+
+# With suffix "pr-123"
+myapp-pr-123-web
+```
+
+<Warning>
+  Use this feature carefully as it creates new services rather than updating existing ones.
+</Warning>
+
+### Environment Variables
+
+Inject environment variables into all services:
+
+```bash
+# Dokploy Environment Variables (applies to all services)
+NODE_ENV=production
+DATABASE_URL=postgresql://user:pass@db:5432/mydb
+REDIS_URL=redis://redis:6379
+```
+
+These are automatically available in all compose services:
+
+```yaml
+services:
+  app:
+    environment:
+      - NODE_ENV  # Uses value from Dokploy
+      - DATABASE_URL
+  
+  worker:
+    environment:
+      - NODE_ENV  # Same value as app service
+      - REDIS_URL
+```
+
+### File Mounts
+
+Add configuration files that get mounted into your services:
+
+<Steps>
+  <Step title="Create Mount">
+    1. Go to Mounts tab
+    2. Click "Add Mount"
+    3. Specify file path and content
+  </Step>
+
+  <Step title="Example: Nginx Config">
+    ```
+    File Path: /etc/nginx/nginx.conf
+    Content:
+    ```
+
+    ```nginx
+    user nginx;
+    worker_processes auto;
+    
+    events {
+      worker_connections 1024;
+    }
+    
+    http {
+      include /etc/nginx/mime.types;
+      default_type application/octet-stream;
+      
+      server {
+        listen 80;
+        location / {
+          proxy_pass http://app:3000;
+        }
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Reference in Compose">
+    ```yaml
+    services:
+      nginx:
+        image: nginx:latest
+        volumes:
+          - /etc/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ```
+  </Step>
+</Steps>
+
+## Template Deployment
+
+Dokploy offers pre-configured templates for popular stacks:
+
+<CardGroup cols={3}>
+  <Card title="WordPress" icon="wordpress">
+    WordPress + MySQL
+  </Card>
+  <Card title="Ghost" icon="ghost">
+    Ghost CMS + MySQL
+  </Card>
+  <Card title="N8N" icon="workflow">
+    Workflow automation
+  </Card>
+  <Card title="Plausible" icon="chart-simple">
+    Analytics platform
+  </Card>
+  <Card title="Metabase" icon="chart-line">
+    Business intelligence
+  </Card>
+  <Card title="Appwrite" icon="server">
+    Backend as a Service
+  </Card>
+</CardGroup>
+
+### Using Templates
+
+<Steps>
+  <Step title="Browse Templates">
+    Click "Deploy Template" when creating a compose service.
+  </Step>
+
+  <Step title="Select Template">
+    Choose from available templates. Each includes:
+    - Pre-configured docker-compose.yml
+    - Environment variables with defaults
+    - Required volume mounts
+    - Domain configuration
+  </Step>
+
+  <Step title="Customize">
+    Modify environment variables and configuration:
+
+    ```yaml
+    # Example: WordPress template variables
+    WORDPRESS_DB_NAME=wordpress
+    WORDPRESS_DB_USER=wordpress
+    WORDPRESS_DB_PASSWORD=<generated>
+    ```
+  </Step>
+
+  <Step title="Deploy">
+    Click deploy to launch the pre-configured stack.
+  </Step>
+</Steps>
+
+## Managing Compose Services
+
+### Starting & Stopping
+
+<Tabs>
+  <Tab title="Stop">
+    ```bash
+    # Dokploy executes:
+    docker compose -p <project-name> stop
+    ```
+
+    Stops all containers while preserving volumes and networks.
+  </Tab>
+
+  <Tab title="Start">
+    ```bash
+    # Dokploy executes:
+    docker compose -p <project-name> start
+    ```
+
+    Starts previously stopped containers.
+  </Tab>
+
+  <Tab title="Restart (Deploy)">
+    ```bash
+    # Dokploy executes:
+    docker compose -p <project-name> up -d --build
+    ```
+
+    Rebuilds images and recreates containers.
+  </Tab>
+</Tabs>
+
+### Viewing Logs
+
+Access logs for the entire stack or individual services:
+
+- **All Services**: View combined logs from all containers
+- **Specific Service**: Filter logs by service name
+- **Real-time**: Stream logs as they're generated
+- **History**: Browse historical logs
+
+### Service Terminal
+
+Execute commands inside running containers:
+
+```bash
+# Examples
+sh
+bash
+rails console
+npm run migrate
+```
+
+## Compose File Processing
+
+### Domain Injection
+
+When you add a domain to a service, Dokploy automatically injects Traefik labels:
+
+**Original compose file:**
+```yaml
+services:
+  web:
+    image: nginx:latest
+    ports:
+      - "80:80"
+```
+
+**Processed by Dokploy:**
+```yaml
+services:
+  web:
+    image: nginx:latest
+    ports:
+      - "80:80"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.web-myapp.rule=Host(`example.com`)
+      - traefik.http.routers.web-myapp.entrypoints=web
+      - traefik.http.services.web-myapp.loadbalancer.server.port=80
+    networks:
+      - dokploy-network
+
+networks:
+  dokploy-network:
+    external: true
+```
+
+### Network Configuration
+
+Dokploy ensures all services can:
+- Communicate with each other
+- Access Traefik for routing
+- Connect to the dokploy-network
+
+```yaml
+networks:
+  dokploy-network:
+    external: true
+  internal:
+    internal: true  # Private network for service-to-service communication
+```
+
+## Deployment Commands
+
+<CodeGroup>
+```bash View Generated Command
+# Click "Show Command" to see the exact docker compose command
+docker compose -p myapp-abc123 \
+  -f /path/to/docker-compose.yml \
+  --env-file /path/to/.env \
+  up -d --build
+```
+
+```bash Deploy
+# Trigger deployment
+POST /api/compose/deploy
+```
+
+```bash Redeploy
+# Rebuild and redeploy
+POST /api/compose/redeploy
+```
+</CodeGroup>
+
+## Troubleshooting
+
+### Service Won't Start
+
+<Steps>
+  <Step title="Check Logs">
+    View service-specific logs for error messages:
+    ```
+    Error: Port 80 already in use
+    Error: Cannot connect to database
+    ```
+  </Step>
+
+  <Step title="Verify Environment Variables">
+    Ensure all required variables are set:
+    ```bash
+    DATABASE_URL=postgresql://...
+    REDIS_URL=redis://...
+    ```
+  </Step>
+
+  <Step title="Check Dependencies">
+    Verify depends_on relationships:
+    ```yaml
+    services:
+      app:
+        depends_on:
+          - db  # Ensure db starts first
+    ```
+  </Step>
+</Steps>
+
+### Port Conflicts
+
+Avoid host port conflicts:
+
+```yaml
+# ❌ Bad: Fixed host port
+ports:
+  - "80:80"
+
+# ✅ Good: Let Docker assign
+ports:
+  - "80"  # Exposes on random host port
+
+# ✅ Best: Use Traefik for routing (no host ports)
+labels:
+  - traefik.enable=true
+networks:
+  - dokploy-network
+```
+
+### Volume Permissions
+
+Handle permission issues with bind mounts:
+
+```yaml
+services:
+  app:
+    volumes:
+      - ./data:/app/data
+    user: "1000:1000"  # Match host user ID
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Named Volumes" icon="database">
+    Prefer named volumes over bind mounts for data persistence:
+    
+    ```yaml
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ```
+  </Card>
+
+  <Card title="Health Checks" icon="heartbeat">
+    Define health checks for services:
+    
+    ```yaml
+    healthcheck:
+      test: ["CMD", "pg_isready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ```
+  </Card>
+
+  <Card title="Resource Limits" icon="gauge">
+    Set memory and CPU limits:
+    
+    ```yaml
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+    ```
+  </Card>
+
+  <Card title="Dependency Order" icon="arrow-down-1-9">
+    Use depends_on with conditions:
+    
+    ```yaml
+    depends_on:
+      db:
+        condition: service_healthy
+    ```
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="key" href="/deployment/environment-variables">
+    Learn about environment variable management
+  </Card>
+  <Card title="Applications" icon="laptop-code" href="/deployment/applications">
+    Deploy single-container applications
+  </Card>
+</CardGroup>

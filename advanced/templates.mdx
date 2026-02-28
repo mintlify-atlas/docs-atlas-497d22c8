@@ -1,0 +1,486 @@
+---
+title: 'One-Click Templates'
+description: 'Deploy pre-configured applications and services with templates'
+---
+
+## Overview
+
+Dokploy templates provide one-click deployment of popular applications and services. Templates include pre-configured settings, environment variables, and resource definitions to get services running quickly.
+
+## Using Templates
+
+<Steps>
+  <Step title="Access templates">
+    Navigate to **Templates** in the Dokploy dashboard.
+  </Step>
+  
+  <Step title="Choose template">
+    Browse available templates and select one to deploy.
+  </Step>
+  
+  <Step title="Configure settings">
+    Review and customize:
+    - Project name
+    - Environment variables
+    - Resource limits
+    - Domain configuration
+  </Step>
+  
+  <Step title="Deploy">
+    Click **Deploy** to launch the service.
+  </Step>
+</Steps>
+
+## Template Structure
+
+Templates are defined with the following components:
+
+```typescript
+interface Template {
+  envs?: string[];              // Environment variables
+  mounts?: {
+    filePath: string;           // Mount path
+    content?: string;           // File content
+  }[];
+  domains?: DomainSchema[];     // Pre-configured domains
+}
+```
+
+### Environment Variables
+
+Templates can define required or optional environment variables:
+
+```typescript
+{
+  envs: [
+    "DATABASE_URL=postgresql://user:pass@db:5432/mydb",
+    "REDIS_URL=redis://redis:6379",
+    "SECRET_KEY=${generatePassword(32)}",
+    "APP_URL=https://${generateRandomDomain({ serverIp, projectName })}"
+  ]
+}
+```
+
+<Note>
+  Template variables support dynamic generation through helper functions like `generatePassword()` and `generateRandomDomain()`.
+</Note>
+
+### File Mounts
+
+Templates can include configuration files:
+
+```typescript
+{
+  mounts: [
+    {
+      filePath: "/app/config.yml",
+      content: `
+server:
+  port: 3000
+  host: 0.0.0.0
+database:
+  url: \${DATABASE_URL}
+`
+    },
+    {
+      filePath: "/app/nginx.conf",
+      content: "... nginx configuration ..."
+    }
+  ]
+}
+```
+
+### Domain Configuration
+
+Templates can pre-configure domains:
+
+```typescript
+{
+  domains: [
+    {
+      host: "${projectName}.traefik.me",
+      port: 3000,
+      serviceName: "web"
+    },
+    {
+      host: "api-${projectName}.traefik.me",
+      port: 8080,
+      serviceName: "api"
+    }
+  ]
+}
+```
+
+## Template Helper Functions
+
+Dokploy provides utility functions for dynamic template values:
+
+<Tabs>
+  <Tab title="generateRandomDomain">
+    Creates a unique traefik.me domain:
+    
+    ```typescript
+    generateRandomDomain({
+      serverIp: "192.168.1.100",
+      projectName: "myapp"
+    })
+    // Returns: myapp-a3f2c1-192-168-1-100.traefik.me
+    ```
+    
+    The function:
+    - Generates a 3-byte random hash
+    - Converts IP to dash-separated format
+    - Combines with project name
+  </Tab>
+  
+  <Tab title="generatePassword">
+    Creates a secure random password:
+    
+    ```typescript
+    generatePassword(16)
+    // Returns: lowercase alphanumeric string
+    // Example: "k7m9p2x4q8n3v6s1"
+    ```
+    
+    Default length is 16 characters.
+  </Tab>
+  
+  <Tab title="generateHash">
+    Generates a random hash for unique identifiers:
+    
+    ```typescript
+    generateHash("myproject", 3)
+    // Returns: myproject-a3f2c1
+    ```
+    
+    Useful for creating unique resource names.
+  </Tab>
+  
+  <Tab title="generateBase64">
+    Creates base64-encoded random data:
+    
+    ```typescript
+    generateBase64(32)
+    // Returns: base64 string from 32 random bytes
+    // Example: "dGVzdCBkYXRhIGZvciBkb2twbG95"
+    ```
+    
+    Ideal for encryption keys and tokens.
+  </Tab>
+</Tabs>
+
+## Creating Custom Templates
+
+You can create custom templates for your organization's common deployments.
+
+<Steps>
+  <Step title="Define template structure">
+    Create a template configuration:
+    
+    ```typescript
+    const customTemplate: Template = {
+      envs: [
+        "NODE_ENV=production",
+        "PORT=3000",
+        "DATABASE_URL=postgresql://postgres:${generatePassword()}@db:5432/app"
+      ],
+      mounts: [
+        {
+          filePath: "/app/.env.production",
+          content: "API_KEY=${generateBase64(32)}\nSECRET=${generatePassword(32)}"
+        }
+      ],
+      domains: [
+        {
+          host: "${projectName}.${serverIp}.traefik.me",
+          port: 3000,
+          serviceName: "app"
+        }
+      ]
+    };
+    ```
+  </Step>
+  
+  <Step title="Include Docker Compose">
+    Define the service configuration:
+    
+    ```yaml
+    version: "3.8"
+    services:
+      app:
+        image: node:20-alpine
+        environment:
+          - NODE_ENV=${NODE_ENV}
+          - DATABASE_URL=${DATABASE_URL}
+        ports:
+          - "3000:3000"
+        volumes:
+          - ./app:/app
+        restart: unless-stopped
+      
+      db:
+        image: postgres:16-alpine
+        environment:
+          - POSTGRES_PASSWORD=${DB_PASSWORD}
+        volumes:
+          - postgres_data:/var/lib/postgresql/data
+    
+    volumes:
+      postgres_data:
+    ```
+  </Step>
+  
+  <Step title="Test deployment">
+    Deploy the template to ensure all configurations work correctly.
+  </Step>
+</Steps>
+
+## Template Categories
+
+<CardGroup cols={2}>
+  <Card title="Web Applications" icon="window">
+    Ready-to-deploy web frameworks:
+    - Next.js
+    - React SPA
+    - Vue.js
+    - Svelte
+  </Card>
+  
+  <Card title="Databases" icon="database">
+    Pre-configured databases:
+    - PostgreSQL
+    - MySQL
+    - MongoDB
+    - Redis
+  </Card>
+  
+  <Card title="Development Tools" icon="wrench">
+    Developer services:
+    - GitLab
+    - Jenkins
+    - SonarQube
+    - n8n
+  </Card>
+  
+  <Card title="Monitoring" icon="chart-line">
+    Observability stack:
+    - Grafana
+    - Prometheus
+    - Uptime Kuma
+    - Plausible
+  </Card>
+</CardGroup>
+
+## Example Templates
+
+### WordPress Template
+
+```typescript
+{
+  envs: [
+    "WORDPRESS_DB_HOST=db:3306",
+    "WORDPRESS_DB_USER=wordpress",
+    "WORDPRESS_DB_PASSWORD=${generatePassword(16)}",
+    "WORDPRESS_DB_NAME=wordpress"
+  ],
+  domains: [
+    {
+      host: "${projectName}.${serverIp}.traefik.me",
+      port: 80,
+      serviceName: "wordpress"
+    }
+  ]
+}
+```
+
+### PostgreSQL + pgAdmin Template
+
+```typescript
+{
+  envs: [
+    "POSTGRES_USER=admin",
+    "POSTGRES_PASSWORD=${generatePassword(20)}",
+    "POSTGRES_DB=mydb",
+    "PGADMIN_DEFAULT_EMAIL=admin@example.com",
+    "PGADMIN_DEFAULT_PASSWORD=${generatePassword(16)}"
+  ],
+  domains: [
+    {
+      host: "pgadmin-${projectName}.traefik.me",
+      port: 80,
+      serviceName: "pgadmin"
+    }
+  ]
+}
+```
+
+### Full-Stack Application Template
+
+```typescript
+{
+  envs: [
+    "NODE_ENV=production",
+    "API_URL=https://api-${projectName}.traefik.me",
+    "DATABASE_URL=postgresql://app:${generatePassword()}@db:5432/appdb",
+    "REDIS_URL=redis://redis:6379",
+    "JWT_SECRET=${generateBase64(32)}"
+  ],
+  mounts: [
+    {
+      filePath: "/app/config/production.json",
+      content: JSON.stringify({
+        api: {
+          port: 8080,
+          cors: ["https://${projectName}.traefik.me"]
+        },
+        database: {
+          pool: { min: 2, max: 10 }
+        }
+      }, null, 2)
+    }
+  ],
+  domains: [
+    {
+      host: "${projectName}.traefik.me",
+      port: 3000,
+      serviceName: "frontend"
+    },
+    {
+      host: "api-${projectName}.traefik.me",
+      port: 8080,
+      serviceName: "backend"
+    }
+  ]
+}
+```
+
+## Template Variables
+
+Available variables in template strings:
+
+| Variable | Description | Example |
+|----------|-------------|----------|
+| `${projectName}` | User-provided project name | `myapp` |
+| `${serverIp}` | Dokploy server IP | `192.168.1.100` |
+| `${generatePassword(n)}` | Random password | `k7m9p2x4q8n3` |
+| `${generateHash(name, n)}` | Hash with prefix | `myapp-a3f2c1` |
+| `${generateBase64(n)}` | Base64 random bytes | `dGVzdA==` |
+| `${generateRandomDomain(...)}` | Traefik.me domain | `app-abc123-192-168-1-100.traefik.me` |
+
+<Warning>
+  Template variables are evaluated once during deployment. They cannot be dynamically updated after initial creation.
+</Warning>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Use Secure Defaults">
+    Always generate strong passwords and secrets:
+    
+    ```typescript
+    // Good
+    "DB_PASSWORD=${generatePassword(20)}"
+    
+    // Bad
+    "DB_PASSWORD=password123"
+    ```
+  </Accordion>
+  
+  <Accordion title="Document Required Variables">
+    Clearly indicate which environment variables users must customize:
+    
+    ```typescript
+    {
+      envs: [
+        "# Required: Update with your SMTP credentials",
+        "SMTP_HOST=smtp.gmail.com",
+        "SMTP_USER=your-email@gmail.com",
+        "SMTP_PASS=your-app-password"
+      ]
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Include Health Checks">
+    Add health check configurations to ensure services start correctly:
+    
+    ```yaml
+    services:
+      app:
+        healthcheck:
+          test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+          interval: 30s
+          timeout: 10s
+          retries: 3
+    ```
+  </Accordion>
+  
+  <Accordion title="Optimize for Production">
+    Set production-ready defaults:
+    
+    ```typescript
+    {
+      envs: [
+        "NODE_ENV=production",
+        "LOG_LEVEL=info",
+        "ENABLE_METRICS=true",
+        "RATE_LIMIT_ENABLED=true"
+      ]
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Template Deployment Failed">
+    **Check**:
+    - All required environment variables are set
+    - Docker images are accessible
+    - Port conflicts with existing services
+    - Sufficient resources (CPU, memory, disk)
+    
+    **Logs**:
+    ```bash
+    docker compose logs -f
+    ```
+  </Accordion>
+  
+  <Accordion title="Generated Domain Not Accessible">
+    **Verify**:
+    - Traefik.me DNS is resolving correctly
+    - Server IP is publicly accessible
+    - Firewall allows ports 80 and 443
+    
+    **Test**:
+    ```bash
+    curl -I http://myapp-abc123-192-168-1-100.traefik.me
+    ```
+  </Accordion>
+  
+  <Accordion title="Configuration File Not Mounted">
+    **Check**:
+    - File path is absolute
+    - Content is properly formatted
+    - Container has write permissions
+    
+    **Verify mount**:
+    ```bash
+    docker exec <container> cat /app/config.yml
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Sharing Templates
+
+Share your custom templates with the community:
+
+1. **Document Requirements**: List prerequisites and dependencies
+2. **Provide Examples**: Include sample configurations
+3. **Test Thoroughly**: Verify deployment on clean Dokploy instance
+4. **Submit PR**: Contribute to the Dokploy templates repository
+
+<Note>
+  Community templates undergo review to ensure security and quality standards.
+</Note>

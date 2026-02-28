@@ -1,0 +1,472 @@
+---
+title: 'Redirect Rules'
+description: 'Configure HTTP redirects and URL rewrites for your applications'
+---
+
+## Overview
+
+Dokploy supports flexible HTTP redirect rules through Traefik middleware. Redirects allow you to route traffic based on regex patterns, enabling URL canonicalization, legacy path support, and complex routing scenarios.
+
+## Understanding Redirects
+
+Redirects in Dokploy use regex pattern matching to transform incoming URLs:
+
+- **Regex**: Pattern to match against the incoming request path
+- **Replacement**: Target URL or path to redirect to
+- **Permanent**: HTTP status code (301 vs 302)
+
+<Note>
+  Redirects are processed before the request reaches your application, making them efficient for handling URL transformations at the proxy level.
+</Note>
+
+## Creating Redirect Rules
+
+<Steps>
+  <Step title="Navigate to application">
+    Open your application in the Dokploy dashboard.
+  </Step>
+  
+  <Step title="Access redirects">
+    Click on the **Redirects** tab.
+  </Step>
+  
+  <Step title="Add redirect rule">
+    Click **Add Redirect** and configure:
+    
+    - **Regex**: Regular expression to match URLs
+    - **Replacement**: Target URL or path
+    - **Permanent**: Toggle for 301 (permanent) vs 302 (temporary)
+  </Step>
+  
+  <Step title="Test and deploy">
+    Save the redirect. Changes are applied immediately to Traefik.
+  </Step>
+</Steps>
+
+## Redirect Types
+
+### Permanent Redirects (301)
+
+Use permanent redirects when URLs have moved permanently. Search engines will update their indexes.
+
+```typescript
+{
+  regex: "^/old-path",
+  replacement: "/new-path",
+  permanent: true
+}
+```
+
+<Warning>
+  Browsers and search engines cache 301 redirects aggressively. Use 302 for testing.
+</Warning>
+
+### Temporary Redirects (302)
+
+Use temporary redirects for maintenance pages, A/B testing, or when URLs might change back.
+
+```typescript
+{
+  regex: "^/maintenance",
+  replacement: "/under-construction",
+  permanent: false
+}
+```
+
+## Common Redirect Patterns
+
+<Tabs>
+  <Tab title="Domain Redirect">
+    Redirect from one domain to another:
+    
+    ```typescript
+    {
+      regex: "^https?://old-domain\\.com/(.*)",
+      replacement: "https://new-domain.com/$1",
+      permanent: true
+    }
+    ```
+    
+    This preserves the path and query string while changing the domain.
+  </Tab>
+  
+  <Tab title="HTTPS Enforcement">
+    Force HTTPS for all requests:
+    
+    ```typescript
+    {
+      regex: "^http://example\\.com/(.*)",
+      replacement: "https://example.com/$1",
+      permanent: true
+    }
+    ```
+    
+    <Note>
+      This is typically handled by Traefik automatically when HTTPS is enabled on domains.
+    </Note>
+  </Tab>
+  
+  <Tab title="Path Normalization">
+    Remove trailing slashes:
+    
+    ```typescript
+    {
+      regex: "^/(.*)/+$",
+      replacement: "/$1",
+      permanent: true
+    }
+    ```
+    
+    Or ensure trailing slashes:
+    
+    ```typescript
+    {
+      regex: "^/(.+[^/])$",
+      replacement: "/$1/",
+      permanent: true
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Subdirectory to Subdomain">
+    Convert paths to subdomains:
+    
+    ```typescript
+    {
+      regex: "^/blog/(.*)",
+      replacement: "https://blog.example.com/$1",
+      permanent: true
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Advanced Regex Patterns
+
+### Capture Groups
+
+Use parentheses `()` to capture parts of the URL for reuse:
+
+```typescript
+// Redirect blog posts with year/month/slug to new structure
+{
+  regex: "^/blog/(\\d{4})/(\\d{2})/(.+)$",
+  replacement: "/articles/$3",
+  permanent: true
+}
+
+// Example: /blog/2024/02/my-post → /articles/my-post
+```
+
+### Multiple Captures
+
+```typescript
+// Preserve year but flatten structure
+{
+  regex: "^/archive/(\\d{4})/(.+)$",
+  replacement: "/$1-$2",
+  permanent: true
+}
+
+// Example: /archive/2024/article → /2024-article
+```
+
+### Optional Segments
+
+```typescript
+// Match with or without www
+{
+  regex: "^https?://(www\\.)?example\\.com/(.*)",
+  replacement: "https://example.com/$2",
+  permanent: true
+}
+```
+
+### Query String Handling
+
+Preserve query strings in redirects:
+
+```typescript
+{
+  regex: "^/old-page\\?*(.*)",
+  replacement: "/new-page?$1",
+  permanent: true
+}
+
+// Example: /old-page?id=123 → /new-page?id=123
+```
+
+<Warning>
+  Be cautious with query strings. Traefik automatically preserves them in most cases.
+</Warning>
+
+## Multiple Redirects
+
+Redirects are processed in order. The first matching rule wins.
+
+<AccordionGroup>
+  <Accordion title="Rule Priority">
+    ```typescript
+    // Rule 1: Specific path
+    {
+      regex: "^/special/page$",
+      replacement: "/custom-destination",
+      permanent: true
+    }
+    
+    // Rule 2: Catch-all for /special/*
+    {
+      regex: "^/special/(.*)",
+      replacement: "/general/$1",
+      permanent: true
+    }
+    ```
+    
+    Order matters: `/special/page` matches Rule 1 and stops.
+    Other `/special/*` paths match Rule 2.
+  </Accordion>
+  
+  <Accordion title="Chaining Redirects">
+    <Warning>
+      Avoid redirect chains. Each redirect adds latency and can confuse search engines.
+    </Warning>
+    
+    **Bad**: A → B → C (two hops)
+    
+    **Good**: A → C and B → C (direct redirects)
+  </Accordion>
+</AccordionGroup>
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Legacy URL Support" icon="clock-rotate-left">
+    Maintain old URLs when restructuring:
+    
+    ```typescript
+    {
+      regex: "^/products/(.*)",
+      replacement: "/shop/$1",
+      permanent: true
+    }
+    ```
+  </Card>
+  
+  <Card title="Locale Redirects" icon="globe">
+    Route users to localized content:
+    
+    ```typescript
+    {
+      regex: "^/en/(.*)",
+      replacement: "https://en.example.com/$1",
+      permanent: false
+    }
+    ```
+  </Card>
+  
+  <Card title="API Versioning" icon="code-branch">
+    Redirect deprecated API versions:
+    
+    ```typescript
+    {
+      regex: "^/api/v1/(.*)",
+      replacement: "/api/v2/$1",
+      permanent: false
+    }
+    ```
+  </Card>
+  
+  <Card title="Marketing Campaigns" icon="bullhorn">
+    Vanity URLs for campaigns:
+    
+    ```typescript
+    {
+      regex: "^/promo",
+      replacement: "/landing/special-offer",
+      permanent: false
+    }
+    ```
+  </Card>
+</CardGroup>
+
+## SEO Considerations
+
+### 301 vs 302 Impact
+
+<Tabs>
+  <Tab title="301 Permanent">
+    **Use when**:
+    - Content moved permanently
+    - Domain migrations
+    - Site restructuring
+    
+    **SEO Effect**:
+    - Passes 90-99% of link equity
+    - Search engines update index
+    - Cached by browsers
+  </Tab>
+  
+  <Tab title="302 Temporary">
+    **Use when**:
+    - A/B testing
+    - Maintenance pages
+    - Temporary campaigns
+    
+    **SEO Effect**:
+    - Original URL stays in index
+    - Link equity not transferred
+    - Not cached long-term
+  </Tab>
+</Tabs>
+
+### Best Practices
+
+<Steps>
+  <Step title="Minimize redirect chains">
+    Each redirect adds ~100-300ms latency. Keep chains to maximum 1 hop.
+  </Step>
+  
+  <Step title="Use 301 for permanent changes">
+    Search engines need clear signals about URL changes.
+  </Step>
+  
+  <Step title="Preserve URL structure when possible">
+    Keep paths similar to maintain user expectations.
+  </Step>
+  
+  <Step title="Monitor 404s">
+    Create redirects for commonly accessed missing pages.
+  </Step>
+</Steps>
+
+## Testing Redirects
+
+### Command Line Testing
+
+```bash
+# Test redirect response
+curl -I https://example.com/old-path
+
+# Follow redirects and show final URL
+curl -L -I https://example.com/old-path
+
+# Show all redirect hops
+curl -L -v https://example.com/old-path 2>&1 | grep "< location:"
+```
+
+### Expected Output
+
+```bash
+HTTP/2 301
+location: https://example.com/new-path
+```
+
+<Note>
+  Test redirects in incognito/private mode to avoid browser caching issues.
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Redirect Not Working">
+    **Check**:
+    1. Regex pattern is valid and matches test URLs
+    2. Redirect is saved and deployed
+    3. Traefik configuration reloaded
+    4. No conflicting redirect rules
+    
+    **Debug**:
+    ```bash
+    # Check Traefik logs
+    docker logs dokploy-traefik --tail 100
+    
+    # Test regex pattern
+    echo "/old-path" | grep -E "^/old-path"
+    ```
+  </Accordion>
+  
+  <Accordion title="Redirect Loop">
+    **Symptoms**: Browser shows "Too many redirects" error
+    
+    **Cause**: Redirect targets another redirect, creating a cycle
+    
+    **Solution**:
+    ```typescript
+    // Bad: Creates loop
+    { regex: "^/a", replacement: "/b" }
+    { regex: "^/b", replacement: "/a" }
+    
+    // Good: Direct redirects
+    { regex: "^/a", replacement: "/c" }
+    { regex: "^/b", replacement: "/c" }
+    ```
+  </Accordion>
+  
+  <Accordion title="Query Strings Lost">
+    **Symptoms**: Parameters disappear after redirect
+    
+    **Solution**: Explicitly capture query strings:
+    
+    ```typescript
+    {
+      regex: "^/old\\?*(.*)",
+      replacement: "/new?$1",
+      permanent: true
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## API Reference
+
+Manage redirects programmatically:
+
+```typescript
+// Create redirect
+POST /api/trpc/redirects.create
+{
+  applicationId: "app-123",
+  regex: "^/old/(.*)",
+  replacement: "/new/$1",
+  permanent: true
+}
+
+// Update redirect
+POST /api/trpc/redirects.update
+{
+  redirectId: "redirect-456",
+  regex: "^/updated/(.*)",
+  replacement: "/newer/$1",
+  permanent: false
+}
+
+// Delete redirect
+POST /api/trpc/redirects.delete
+{
+  redirectId: "redirect-456"
+}
+
+// Get redirect details
+POST /api/trpc/redirects.one
+{
+  redirectId: "redirect-456"
+}
+```
+
+## Regex Reference
+
+Common regex patterns for redirects:
+
+| Pattern | Matches | Example |
+|---------|---------|----------|
+| `^/path` | Starts with /path | `/path/to/page` |
+| `(.*)$` | Everything to end | Captures rest of URL |
+| `\\d+` | One or more digits | `123`, `2024` |
+| `\\w+` | Word characters | `abc`, `page_1` |
+| `[^/]+` | Anything except / | `segment` |
+| `\\?.*` | Query string | `?id=123&sort=asc` |
+| `(a\|b)` | Either a or b | Matches `a` or `b` |
+
+<Warning>
+  Remember to escape special regex characters with double backslashes in JSON/TypeScript: `\\.` for literal period, `\\?` for literal question mark.
+</Warning>

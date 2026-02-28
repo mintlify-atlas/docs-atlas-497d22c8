@@ -1,0 +1,261 @@
+---
+title: Docker Container Management
+description: Manage and monitor Docker containers across your infrastructure with real-time stats and operations
+---
+
+Dokploy provides comprehensive Docker container management capabilities, allowing you to view, monitor, and control containers across local and remote servers.
+
+## Container Operations
+
+### Listing Containers
+
+Dokploy can retrieve containers from both local Docker instances and remote servers:
+
+<CodeGroup>
+```typescript Local Server
+// Get all containers on the local server
+const containers = await getContainers();
+```
+
+```typescript Remote Server
+// Get containers from a specific remote server
+const containers = await getContainers(serverId);
+```
+</CodeGroup>
+
+The system automatically validates server access permissions and ensures only authorized users can view containers on remote servers.
+
+### Container Restart
+
+Restart containers with a single API call:
+
+```typescript
+await containerRestart(containerId);
+```
+
+<Note>
+Container IDs must match the regex pattern: `^[a-zA-Z0-9.\-_]+$`
+</Note>
+
+### Container Configuration
+
+Inspect detailed container configurations including:
+
+- Network settings
+- Volume mounts
+- Environment variables
+- Resource limits
+- Port mappings
+
+```typescript
+const config = await getConfig(containerId, serverId);
+```
+
+## Application Container Queries
+
+### By Application Name
+
+Dokploy supports querying containers by application name with support for different deployment types:
+
+<Steps>
+
+<Step title="Query by App Name Match">
+Retrieve containers matching a specific application name pattern:
+
+```typescript
+const containers = await getContainersByAppNameMatch(
+  appName,
+  appType, // 'stack' or 'docker-compose'
+  serverId
+);
+```
+</Step>
+
+<Step title="Query by App Label">
+Find containers using Dokploy-specific labels for both standalone and swarm deployments:
+
+```typescript
+const containers = await getContainersByAppLabel(
+  appName,
+  type, // 'standalone' or 'swarm'
+  serverId
+);
+```
+</Step>
+
+<Step title="Query Stack Containers">
+Get all containers belonging to a Docker stack:
+
+```typescript
+const containers = await getStackContainersByAppName(appName, serverId);
+```
+</Step>
+
+<Step title="Query Service Containers">
+Retrieve containers for Docker Swarm services:
+
+```typescript
+const containers = await getServiceContainersByAppName(appName, serverId);
+```
+</Step>
+
+</Steps>
+
+## Container Types Support
+
+Dokploy automatically detects and manages different container deployment types:
+
+<CardGroup cols={3}>
+  <Card title="Standalone" icon="box">
+    Individual Docker containers running independently
+  </Card>
+  <Card title="Docker Compose" icon="layer-group">
+    Multi-container applications defined in compose files
+  </Card>
+  <Card title="Docker Swarm" icon="server">
+    Clustered service deployments across multiple nodes
+  </Card>
+</CardGroup>
+
+## Security & Permissions
+
+All container operations enforce strict security controls:
+
+<Warning>
+When accessing remote server containers, Dokploy validates that:
+- The server belongs to your active organization
+- You have proper authentication credentials
+- The serverId is valid and accessible
+</Warning>
+
+### Authorization Flow
+
+1. User requests container operation
+2. System validates serverId (if provided)
+3. Server organization is checked against user's active organization
+4. SSH key authentication is verified
+5. Operation is executed via Docker API
+
+## Container Monitoring
+
+Dokploy provides real-time container metrics through its monitoring service:
+
+- **CPU Usage** - Percentage and core allocation
+- **Memory** - Usage, limits, and available memory
+- **Network I/O** - Incoming and outgoing traffic
+- **Block I/O** - Disk read/write operations
+
+<Info>
+Container metrics are collected at configurable intervals (default: 60 seconds) and stored in a local SQLite database.
+</Info>
+
+### Metrics Collection
+
+The monitoring service uses Docker stats API to collect:
+
+```json
+{
+  "timestamp": "2025-01-19T22:16:30.796129Z",
+  "CPU": 83.76,
+  "Memory": {
+    "percentage": 0.03,
+    "used": 2.262,
+    "total": 7.654,
+    "usedUnit": "MB",
+    "totalUnit": "GB"
+  },
+  "Network": {
+    "input": 306,
+    "output": 0,
+    "inputUnit": "B",
+    "outputUnit": "B"
+  },
+  "BlockIO": {
+    "read": 28.7,
+    "write": 0,
+    "readUnit": "kB",
+    "writeUnit": "B"
+  },
+  "Container": "7428f5a49039",
+  "Name": "my-app-container"
+}
+```
+
+## Remote Docker Connection
+
+Dokploy connects to remote Docker daemons using SSH:
+
+```typescript
+const dockerode = new Dockerode({
+  host: server.ipAddress,
+  port: server.port,
+  username: server.username,
+  protocol: 'ssh',
+  sshOptions: {
+    privateKey: server.sshKey?.privateKey
+  }
+});
+```
+
+<Note>
+If no serverId is provided, operations default to the local Docker instance.
+</Note>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Container Naming Conventions">
+    Use consistent naming patterns that include:
+    - Application name
+    - Environment (dev/staging/prod)
+    - Version or deployment ID
+    
+    Example: `myapp-prod-v1-abc123`
+  </Accordion>
+
+  <Accordion title="Resource Management">
+    Always set resource limits for containers:
+    - Memory limits prevent OOM issues
+    - CPU shares ensure fair resource allocation
+    - Disk quotas prevent storage exhaustion
+  </Accordion>
+
+  <Accordion title="Monitoring Configuration">
+    Configure monitoring to track specific services:
+    - Include critical application containers
+    - Exclude development/temporary containers
+    - Set appropriate refresh rates based on needs
+  </Accordion>
+
+  <Accordion title="Multi-Server Deployments">
+    When managing multiple servers:
+    - Use consistent SSH key management
+    - Implement proper network segmentation
+    - Monitor cross-server dependencies
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+### Container Not Found
+
+If a container cannot be found:
+- Verify the container ID or name is correct
+- Check if the container exists on the specified server
+- Ensure you have permissions to access the server
+
+### Connection Issues
+
+For remote server connection problems:
+- Verify SSH credentials are valid
+- Check network connectivity to the server
+- Ensure Docker daemon is running on the remote host
+- Confirm firewall rules allow SSH connections
+
+### Monitoring Data Missing
+
+If container metrics are not appearing:
+- Check that the container is included in monitoring configuration
+- Verify the monitoring service is running
+- Ensure the container is running (stopped containers don't generate metrics)
+- Review monitoring service logs for errors

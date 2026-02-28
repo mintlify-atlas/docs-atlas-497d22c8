@@ -1,0 +1,251 @@
+---
+title: Slack Notifications
+description: Configure Slack webhook integration to receive Dokploy alerts in your Slack channels
+---
+
+Integrate Dokploy with Slack to receive real-time notifications about deployments, build failures, backups, and system events directly in your Slack channels.
+
+## Prerequisites
+
+- A Slack workspace where you have permission to add apps
+- Admin access to your Dokploy organization
+
+## Creating a Slack Webhook
+
+<Steps>
+  <Step title="Open Slack App Settings">
+    Navigate to [https://api.slack.com/apps](https://api.slack.com/apps) and click **Create New App**
+  </Step>
+  
+  <Step title="Create from Scratch">
+    Select **From scratch**, name your app (e.g., "Dokploy Notifications"), and choose your workspace
+  </Step>
+  
+  <Step title="Enable Incoming Webhooks">
+    In your app settings:
+    - Navigate to **Incoming Webhooks** in the left sidebar
+    - Toggle **Activate Incoming Webhooks** to On
+  </Step>
+  
+  <Step title="Create Webhook URL">
+    - Scroll down and click **Add New Webhook to Workspace**
+    - Select the channel where you want to receive notifications
+    - Click **Allow** to authorize the webhook
+  </Step>
+  
+  <Step title="Copy Webhook URL">
+    Copy the webhook URL that appears. It will look like:
+    ```
+    https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXX
+    ```
+  </Step>
+</Steps>
+
+## Configuring Slack in Dokploy
+
+<Steps>
+  <Step title="Navigate to Notifications">
+    In Dokploy, go to **Settings** > **Notifications**
+  </Step>
+  
+  <Step title="Add Slack Notification">
+    Click **Add Notification** and select **Slack**
+  </Step>
+  
+  <Step title="Enter Configuration">
+    Provide the following details:
+    
+    - **Name**: A descriptive name for this notification (e.g., "Production Alerts")
+    - **Webhook URL**: Paste the webhook URL from Slack
+    - **Channel**: (Optional) Specify a channel name to override the default channel
+  </Step>
+  
+  <Step title="Select Events">
+    Choose which events should trigger Slack notifications:
+    
+    - Application Deploy
+    - Application Build Error
+    - Database Backup
+    - Volume Backup
+    - Dokploy Restart
+    - Docker Cleanup
+    - Server Threshold Exceeded
+  </Step>
+  
+  <Step title="Test Connection">
+    Click **Test Connection** to send a test message to your Slack channel:
+    
+    ```
+    Hi, From Dokploy 👋
+    ```
+    
+    Verify the message appears in your Slack channel.
+  </Step>
+  
+  <Step title="Save Configuration">
+    Click **Save** to activate the notification channel
+  </Step>
+</Steps>
+
+## Configuration Schema
+
+The Slack notification configuration uses the following structure:
+
+```typescript
+{
+  name: string,              // Display name for the notification
+  webhookUrl: string,        // Slack webhook URL (required)
+  channel: string,           // Optional channel override
+  appDeploy: boolean,        // Enable for deployment notifications
+  appBuildError: boolean,    // Enable for build failure alerts
+  databaseBackup: boolean,   // Enable for database backup notifications
+  volumeBackup: boolean,     // Enable for volume backup notifications
+  dokployRestart: boolean,   // Enable for Dokploy restart alerts
+  dockerCleanup: boolean,    // Enable for cleanup notifications
+  serverThreshold: boolean   // Enable for resource threshold warnings
+}
+```
+
+## Notification Format
+
+Slack notifications from Dokploy include:
+
+- **Event Type**: The type of event that triggered the notification
+- **Timestamp**: When the event occurred
+- **Details**: Event-specific information (application name, error message, etc.)
+- **Status**: Success or failure indicator
+
+### Example: Build Error Notification
+
+```json
+{
+  "channel": "#deployments",
+  "text": "Build Error: my-app failed to build\nError: npm install failed\nTimestamp: 2024-02-28T10:30:00Z"
+}
+```
+
+## Channel Override
+
+The optional **channel** parameter allows you to send notifications to a different channel than the webhook's default:
+
+<CodeGroup>
+```bash Default Channel
+# Notifications go to the channel configured in the webhook
+Webhook URL: https://hooks.slack.com/services/T00/B00/XXX
+Channel: (empty) → uses webhook default
+```
+
+```bash Override Channel
+# Notifications go to the specified channel
+Webhook URL: https://hooks.slack.com/services/T00/B00/XXX
+Channel: "#alerts" → overrides webhook default
+```
+</CodeGroup>
+
+<Note>
+When specifying a channel override, ensure the Slack app has permission to post to that channel. You may need to invite the bot to private channels.
+</Note>
+
+## Troubleshooting
+
+### Test Connection Fails
+
+**Invalid webhook URL**
+- Verify the webhook URL is correct and complete
+- Ensure the webhook hasn't been revoked in Slack
+- Check that the URL starts with `https://hooks.slack.com/services/`
+
+**Channel not found**
+- If using a channel override, verify the channel exists
+- Ensure the channel name includes the `#` prefix
+- For private channels, invite the Slack app to the channel
+
+### Not Receiving Notifications
+
+**Check event configuration**
+- Verify the notification is enabled for the events you want to receive
+- Confirm events are being triggered in Dokploy (check logs)
+
+**Webhook permissions**
+- Ensure the Slack app hasn't been removed from the workspace
+- Check that the webhook URL is still valid in your Slack app settings
+
+<Warning>
+If you regenerate or delete a webhook in Slack, you must update the webhook URL in Dokploy. The old URL will stop working immediately.
+</Warning>
+
+## Best Practices
+
+### Separate Channels by Severity
+
+Create multiple Slack notifications with different channels:
+
+- **#critical-alerts**: App build errors, Dokploy restarts
+- **#deployments**: Successful deployments
+- **#backups**: Database and volume backup notifications
+- **#monitoring**: Server threshold warnings
+
+### Use Descriptive Names
+
+Name your notification configurations clearly to identify their purpose:
+- ✅ "Production Build Failures"
+- ✅ "Staging Deployments"
+- ❌ "Slack 1"
+
+### Test Before Relying on Notifications
+
+Always use the test connection feature to verify notifications work before assuming they'll alert you during critical events.
+
+## API Integration
+
+You can manage Slack notifications programmatically using the Dokploy API:
+
+<CodeGroup>
+```typescript Create
+const notification = await api.notification.createSlack({
+  name: "Production Alerts",
+  webhookUrl: "https://hooks.slack.com/services/...",
+  channel: "#alerts",
+  appDeploy: true,
+  appBuildError: true,
+  serverThreshold: true,
+  databaseBackup: false,
+  volumeBackup: false,
+  dokployRestart: true,
+  dockerCleanup: false
+});
+```
+
+```typescript Update
+const updated = await api.notification.updateSlack({
+  notificationId: "notif_123",
+  slackId: "slack_456",
+  appBuildError: true,
+  serverThreshold: true
+});
+```
+
+```typescript Test
+const result = await api.notification.testSlackConnection({
+  webhookUrl: "https://hooks.slack.com/services/...",
+  channel: "#test"
+});
+```
+</CodeGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Discord Notifications" icon="discord" href="./discord">
+    Set up Discord webhook integration
+  </Card>
+  <Card title="Telegram Notifications" icon="telegram" href="./telegram">
+    Configure Telegram bot alerts
+  </Card>
+  <Card title="Email Notifications" icon="envelope" href="./email">
+    Set up SMTP email notifications
+  </Card>
+  <Card title="Notification Overview" icon="bell" href="./overview">
+    Learn about all notification options
+  </Card>
+</CardGroup>

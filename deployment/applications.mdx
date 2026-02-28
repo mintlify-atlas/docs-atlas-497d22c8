@@ -1,0 +1,475 @@
+---
+title: Deploying Applications
+description: Learn how to deploy applications on Dokploy using various build methods and source providers
+---
+
+Dokploy provides flexible deployment options for applications built with Node.js, Python, Go, PHP, Ruby, and other languages. Applications can be deployed from Git repositories, Docker images, or uploaded code.
+
+## Supported Source Types
+
+Dokploy supports multiple source types for deploying applications:
+
+<Tabs>
+  <Tab title="GitHub">
+    Deploy applications from GitHub repositories with automatic webhook integration.
+
+    ### Configuration
+
+    1. Connect your GitHub account in Dokploy settings
+    2. Select repository, branch, and build path
+    3. Configure trigger type:
+       - **Push**: Deploy on every push to the branch
+       - **Tag**: Deploy only when tags are created
+
+    ### Watch Paths
+
+    Configure specific paths to monitor for changes. Deployments only trigger when files in these paths are modified.
+
+    ```bash
+    # Example watch paths
+    /apps/frontend/**
+    /packages/shared/**
+    ```
+
+    <Note>
+      If no watch paths are configured, all file changes trigger deployments.
+    </Note>
+  </Tab>
+
+  <Tab title="GitLab">
+    Deploy from GitLab repositories (both cloud and self-hosted instances).
+
+    ### Configuration
+
+    1. Add GitLab provider with access token
+    2. Select project, branch, and build path
+    3. Configure namespace and project ID
+
+    <Note>
+      Dokploy supports GitLab self-hosted instances. Configure the custom URL in provider settings.
+    </Note>
+  </Tab>
+
+  <Tab title="Bitbucket">
+    Deploy applications from Bitbucket Cloud repositories.
+
+    ### Configuration
+
+    1. Connect Bitbucket with OAuth
+    2. Select repository, workspace, and branch
+    3. Set build path for monorepo support
+  </Tab>
+
+  <Tab title="Gitea">
+    Deploy from Gitea self-hosted Git repositories.
+
+    ### Configuration
+
+    1. Configure Gitea instance URL and token
+    2. Select repository and branch
+    3. Set build path if needed
+  </Tab>
+
+  <Tab title="Custom Git">
+    Deploy from any Git repository using SSH or HTTPS.
+
+    ### Configuration
+
+    1. Provide Git repository URL
+    2. Upload SSH key if using SSH authentication
+    3. Configure branch and build path
+
+    ```bash
+    # Example SSH URL
+    git@github.com:user/repo.git
+
+    # Example HTTPS URL
+    https://github.com/user/repo.git
+    ```
+  </Tab>
+
+  <Tab title="Docker Image">
+    Deploy pre-built Docker images from public or private registries.
+
+    ### Configuration
+
+    1. Specify Docker image name and tag
+    2. Configure registry credentials (for private images)
+    3. Set registry URL if using custom registry
+
+    ```bash
+    # Examples
+    nginx:latest
+    registry.example.com/myapp:v1.0.0
+    ghcr.io/organization/image:tag
+    ```
+  </Tab>
+
+  <Tab title="Drop">
+    Upload and deploy code directly from your local machine.
+
+    ### Usage
+
+    1. Zip your application code
+    2. Upload via the Dokploy UI
+    3. Configure build path within the uploaded archive
+
+    <Warning>
+      Drop deployments are ideal for testing but not recommended for production. Use Git providers for better version control.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Build Methods
+
+Dokploy supports multiple build methods to accommodate different application types:
+
+<CardGroup cols={2}>
+  <Card title="Nixpacks" icon="cube">
+    Automatic detection and building of applications (default method).
+  </Card>
+  <Card title="Dockerfile" icon="docker">
+    Build using your custom Dockerfile with full control.
+  </Card>
+  <Card title="Heroku Buildpacks" icon="server">
+    Use Heroku-compatible buildpacks for deployment.
+  </Card>
+  <Card title="Paketo Buildpacks" icon="box">
+    Cloud-native buildpacks following CNCF standards.
+  </Card>
+  <Card title="Static" icon="file">
+    Optimized for static sites and SPAs.
+  </Card>
+  <Card title="Railpack" icon="train">
+    Specialized buildpack for Rails applications.
+  </Card>
+</CardGroup>
+
+### Nixpacks (Recommended)
+
+Nixpacks automatically detects your application type and generates an optimized build plan.
+
+<Steps>
+  <Step title="Automatic Detection">
+    Nixpacks analyzes your repository and detects:
+    - Node.js (package.json)
+    - Python (requirements.txt, Pipfile, pyproject.toml)
+    - Go (go.mod)
+    - Ruby (Gemfile)
+    - PHP (composer.json)
+    - Rust (Cargo.toml)
+    - And many more...
+  </Step>
+
+  <Step title="Build Configuration">
+    No configuration needed for most applications. Nixpacks handles:
+    - Dependency installation
+    - Build commands
+    - Start commands
+    - Runtime environment
+  </Step>
+
+  <Step title="Custom Configuration">
+    Override defaults with a `nixpacks.toml` file in your repository:
+
+    ```toml
+    [phases.setup]
+    nixPkgs = ['nodejs-18_x', 'python3']
+
+    [phases.install]
+    cmds = ['npm install']
+
+    [phases.build]
+    cmds = ['npm run build']
+
+    [start]
+    cmd = 'npm start'
+    ```
+  </Step>
+</Steps>
+
+### Dockerfile
+
+Use your own Dockerfile for complete control over the build process.
+
+<Steps>
+  <Step title="Configure Dockerfile">
+    Specify the Dockerfile path (relative to build path):
+
+    ```
+    Dockerfile
+    docker/Dockerfile.production
+    .docker/app.dockerfile
+    ```
+  </Step>
+
+  <Step title="Docker Context Path">
+    Set the build context directory if your Dockerfile requires files from a parent directory:
+
+    ```
+    Build Path: /apps/api
+    Context Path: / (to access workspace root)
+    ```
+  </Step>
+
+  <Step title="Build Stage (Optional)">
+    Specify a target build stage for multi-stage Dockerfiles:
+
+    ```dockerfile
+    FROM node:18 AS builder
+    # Build stage
+
+    FROM node:18-alpine AS production
+    # Production stage
+    ```
+
+    Set `production` as the build stage to use only that stage.
+  </Step>
+</Steps>
+
+### Heroku Buildpacks
+
+Deploy using Heroku-compatible buildpacks with version selection.
+
+<Note>
+  Supported Heroku versions: 20, 22, 24 (default)
+</Note>
+
+```bash
+# Dokploy automatically uses:
+heroku/builder:24
+```
+
+### Static Sites
+
+Optimized deployment for static sites and Single Page Applications (SPAs).
+
+<Steps>
+  <Step title="Configure Build">
+    Set the publish directory where your built static files are located:
+
+    ```
+    dist
+    build
+    public
+    out
+    ```
+  </Step>
+
+  <Step title="SPA Mode">
+    Enable "Static SPA" option to:
+    - Handle client-side routing
+    - Redirect all 404s to index.html
+    - Serve with optimized Nginx configuration
+  </Step>
+</Steps>
+
+### Railpack
+
+Specialized buildpack for Ruby on Rails applications.
+
+```bash
+# Configuration
+Railpack Version: 0.15.4 (default)
+```
+
+## Build Configuration
+
+### Build Arguments
+
+Pass build-time variables to your Docker build:
+
+```bash
+# Format: KEY=value (one per line)
+NODE_ENV=production
+API_VERSION=1.0.0
+BUILD_DATE=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+```
+
+<Note>
+  Build arguments are available during the build process but not in the running container. Use environment variables for runtime configuration.
+</Note>
+
+### Build Secrets
+
+Securely pass sensitive information during build without including in the final image:
+
+```bash
+# Format: KEY=value (one per line)
+NPM_TOKEN=npm_abc123xyz
+GITHUB_TOKEN=ghp_xyz789abc
+```
+
+<Warning>
+  Build secrets are NOT persisted in the Docker image layers, making them ideal for credentials needed during build.
+</Warning>
+
+### Git Submodules
+
+Enable submodule support for repositories with Git submodules:
+
+```bash
+# Dokploy executes:
+git clone --recurse-submodules --depth 1 <repository>
+```
+
+<Note>
+  Ensure your Git provider credentials have access to all submodule repositories.
+</Note>
+
+## Resource Limits
+
+Configure CPU and memory limits for your application:
+
+<Tabs>
+  <Tab title="Memory">
+    ```bash
+    # Memory Reservation (soft limit)
+    512m
+    1g
+    2048m
+
+    # Memory Limit (hard limit)
+    1g
+    2g
+    4096m
+    ```
+
+    <Note>
+      Memory reservation guarantees available memory. Memory limit is the maximum allowed.
+    </Note>
+  </Tab>
+
+  <Tab title="CPU">
+    ```bash
+    # CPU Reservation (soft limit)
+    0.25  # 25% of one CPU core
+    0.5   # 50% of one CPU core
+    1     # 1 full CPU core
+
+    # CPU Limit (hard limit)
+    1     # 1 full CPU core
+    2     # 2 full CPU cores
+    ```
+
+    <Note>
+      CPU values are in cores. 0.5 = half a CPU core, 1 = one full CPU core.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Advanced Configuration
+
+### Custom Commands
+
+Override the default container start command:
+
+```bash
+# Node.js example
+node --max-old-space-size=4096 dist/index.js
+
+# Python example
+gunicorn --workers 4 --bind 0.0.0.0:8000 app:app
+
+# Go example
+./app --port 8080 --env production
+```
+
+### Command Arguments
+
+Pass arguments to the container command:
+
+```json
+[
+  "--port",
+  "8080",
+  "--workers",
+  "4"
+]
+```
+
+### Replicas
+
+Set the number of container instances to run:
+
+```
+1 (default)
+3 (high availability)
+5 (load distribution)
+```
+
+<Note>
+  Multiple replicas require proper application design (stateless, session management, etc.).
+</Note>
+
+## Deployment Workflow
+
+<Steps>
+  <Step title="Create Application">
+    1. Navigate to your project
+    2. Click "Add Service" → "Application"
+    3. Enter application name and description
+  </Step>
+
+  <Step title="Configure Source">
+    1. Select source type (GitHub, GitLab, etc.)
+    2. Choose repository and branch
+    3. Set build path if using monorepo
+  </Step>
+
+  <Step title="Select Build Method">
+    1. Choose build type (Nixpacks, Dockerfile, etc.)
+    2. Configure build-specific options
+    3. Set environment variables
+  </Step>
+
+  <Step title="Deploy">
+    Click "Deploy" to start the build and deployment process.
+    
+    Monitor real-time logs during:
+    - Source code cloning
+    - Dependency installation
+    - Application building
+    - Image creation
+    - Container startup
+  </Step>
+</Steps>
+
+## Application Status
+
+Dokploy tracks your application through these states:
+
+- **idle**: Application created but not deployed
+- **running**: Deployment in progress
+- **done**: Application deployed and running successfully
+- **error**: Deployment failed (check logs for details)
+
+## Cleaning Cache
+
+Force a clean build by enabling "Clean Cache" option:
+
+```bash
+# Dokploy executes:
+docker build --no-cache ...
+```
+
+<Note>
+  Clean cache rebuilds from scratch, which takes longer but resolves caching issues.
+</Note>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="key" href="/deployment/environment-variables">
+    Configure runtime environment variables
+  </Card>
+  <Card title="Preview Deployments" icon="eye" href="/deployment/preview-deployments">
+    Set up automatic preview deployments
+  </Card>
+  <Card title="Rollbacks" icon="rotate-left" href="/deployment/rollbacks">
+    Learn how to rollback deployments
+  </Card>
+  <Card title="Docker Compose" icon="layer-group" href="/deployment/docker-compose">
+    Deploy multi-container applications
+  </Card>
+</CardGroup>

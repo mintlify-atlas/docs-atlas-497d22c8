@@ -1,0 +1,691 @@
+---
+title: Manage Applications
+description: Get application details, update configuration, control application lifecycle, and delete applications
+---
+
+## Get Application Details
+
+<RequestExample>
+```bash cURL
+curl https://your-dokploy-instance.com/api/application.one?applicationId=cm5r8k9p00001xyz \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/application.one?applicationId=cm5r8k9p00001xyz',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const application = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://your-dokploy-instance.com/api/application.one',
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'},
+    params={'applicationId': 'cm5r8k9p00001xyz'}
+)
+
+application = response.json()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Success
+{
+  "applicationId": "cm5r8k9p00001xyz",
+  "name": "My Web App",
+  "appName": "my-web-app",
+  "description": "Production web application",
+  "sourceType": "github",
+  "buildType": "nixpacks",
+  "applicationStatus": "done",
+  "replicas": 1,
+  "env": "NODE_ENV=production\nPORT=3000",
+  "buildArgs": null,
+  "buildSecrets": null,
+  "memoryLimit": "512m",
+  "memoryReservation": "256m",
+  "cpuLimit": "1.0",
+  "cpuReservation": "0.5",
+  "repository": "my-app",
+  "owner": "my-org",
+  "branch": "main",
+  "buildPath": "/",
+  "dockerfile": "Dockerfile",
+  "dockerContextPath": null,
+  "dockerBuildStage": null,
+  "autoDeploy": true,
+  "createdAt": "2024-01-15T10:30:00.000Z",
+  "refreshToken": "abc123def456",
+  "environmentId": "cm5r8k9p00002xyz",
+  "serverId": "cm5r8k9p00003xyz",
+  "githubId": "cm5r8k9p00004xyz",
+  "hasGitProviderAccess": true,
+  "unauthorizedProvider": null,
+  "environment": {
+    "environmentId": "cm5r8k9p00002xyz",
+    "name": "production",
+    "projectId": "cm5r8k9p00005xyz",
+    "project": {
+      "projectId": "cm5r8k9p00005xyz",
+      "name": "My Project",
+      "organizationId": "cm5r8k9p00006xyz"
+    }
+  },
+  "deployments": [],
+  "domains": [],
+  "ports": [],
+  "mounts": []
+}
+```
+
+```json 401 Unauthorized
+{
+  "error": {
+    "message": "You are not authorized to access this application",
+    "code": "UNAUTHORIZED"
+  }
+}
+```
+</ResponseExample>
+
+Retrieves detailed information about an application, including configuration, status, and related resources.
+
+### Endpoint
+
+```
+GET /application.one
+```
+
+### Query Parameters
+
+<ParamField query="applicationId" type="string" required>
+  Unique identifier of the application to retrieve.
+  
+  **Example:** `"cm5r8k9p00001xyz"`
+</ParamField>
+
+### Response Fields
+
+<Expandable title="Core Fields">
+  <ResponseField name="applicationId" type="string">
+    Unique identifier for the application.
+  </ResponseField>
+
+  <ResponseField name="name" type="string">
+    Display name of the application.
+  </ResponseField>
+
+  <ResponseField name="appName" type="string">
+    Internal application name used for Docker containers.
+  </ResponseField>
+
+  <ResponseField name="description" type="string | null">
+    Application description.
+  </ResponseField>
+
+  <ResponseField name="applicationStatus" type="string">
+    Current status: `idle`, `running`, `done`, or `error`.
+  </ResponseField>
+
+  <ResponseField name="createdAt" type="string">
+    ISO 8601 timestamp when the application was created.
+  </ResponseField>
+</Expandable>
+
+<Expandable title="Source Configuration">
+  <ResponseField name="sourceType" type="string">
+    Source provider type: `github`, `gitlab`, `bitbucket`, `gitea`, `docker`, `git`, or `drop`.
+  </ResponseField>
+
+  <ResponseField name="repository" type="string | null">
+    Repository name (for GitHub/GitLab/Bitbucket/Gitea).
+  </ResponseField>
+
+  <ResponseField name="owner" type="string | null">
+    Repository owner or organization.
+  </ResponseField>
+
+  <ResponseField name="branch" type="string | null">
+    Branch to deploy from.
+  </ResponseField>
+
+  <ResponseField name="buildPath" type="string">
+    Path within repository to build from.
+  </ResponseField>
+
+  <ResponseField name="dockerImage" type="string | null">
+    Docker image name (when sourceType is `docker`).
+  </ResponseField>
+
+  <ResponseField name="hasGitProviderAccess" type="boolean">
+    Whether the current user has access to the configured Git provider.
+  </ResponseField>
+
+  <ResponseField name="unauthorizedProvider" type="string | null">
+    Name of provider user doesn't have access to, or null if authorized.
+  </ResponseField>
+</Expandable>
+
+<Expandable title="Build Configuration">
+  <ResponseField name="buildType" type="string">
+    Build strategy: `nixpacks`, `dockerfile`, `heroku_buildpacks`, `paketo_buildpacks`, `railpack`, or `static`.
+  </ResponseField>
+
+  <ResponseField name="dockerfile" type="string">
+    Path to Dockerfile (when buildType is `dockerfile`).
+  </ResponseField>
+
+  <ResponseField name="dockerContextPath" type="string | null">
+    Docker build context path.
+  </ResponseField>
+
+  <ResponseField name="dockerBuildStage" type="string | null">
+    Docker multi-stage build target stage.
+  </ResponseField>
+
+  <ResponseField name="publishDirectory" type="string | null">
+    Directory to publish for static sites.
+  </ResponseField>
+
+  <ResponseField name="isStaticSpa" type="boolean | null">
+    Whether this is a static single-page application.
+  </ResponseField>
+</Expandable>
+
+<Expandable title="Environment & Resources">
+  <ResponseField name="env" type="string | null">
+    Environment variables (newline-separated KEY=VALUE pairs).
+  </ResponseField>
+
+  <ResponseField name="buildArgs" type="string | null">
+    Docker build arguments.
+  </ResponseField>
+
+  <ResponseField name="buildSecrets" type="string | null">
+    Build secrets.
+  </ResponseField>
+
+  <ResponseField name="memoryLimit" type="string | null">
+    Memory limit (e.g., `"512m"`, `"1g"`).
+  </ResponseField>
+
+  <ResponseField name="memoryReservation" type="string | null">
+    Memory reservation (guaranteed memory).
+  </ResponseField>
+
+  <ResponseField name="cpuLimit" type="string | null">
+    CPU limit (e.g., `"1.0"` = 1 CPU core).
+  </ResponseField>
+
+  <ResponseField name="cpuReservation" type="string | null">
+    CPU reservation (guaranteed CPU).
+  </ResponseField>
+
+  <ResponseField name="replicas" type="number">
+    Number of application replicas.
+  </ResponseField>
+</Expandable>
+
+<Expandable title="Relations">
+  <ResponseField name="environment" type="object">
+    Environment object containing project information.
+  </ResponseField>
+
+  <ResponseField name="deployments" type="array">
+    Array of deployment records.
+  </ResponseField>
+
+  <ResponseField name="domains" type="array">
+    Array of configured domains.
+  </ResponseField>
+
+  <ResponseField name="ports" type="array">
+    Array of exposed ports.
+  </ResponseField>
+
+  <ResponseField name="mounts" type="array">
+    Array of volume mounts.
+  </ResponseField>
+</Expandable>
+
+---
+
+## Update Application
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/application.update \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "applicationId": "cm5r8k9p00001xyz",
+    "name": "My Updated App",
+    "description": "Updated description",
+    "memoryLimit": "1g",
+    "cpuLimit": "2.0",
+    "replicas": 2,
+    "autoDeploy": false
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/application.update', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    applicationId: 'cm5r8k9p00001xyz',
+    name: 'My Updated App',
+    description: 'Updated description',
+    memoryLimit: '1g',
+    cpuLimit: '2.0',
+    replicas: 2,
+    autoDeploy: false
+  })
+});
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-dokploy-instance.com/api/application.update',
+    headers={
+        'Authorization': 'Bearer YOUR_API_TOKEN',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'applicationId': 'cm5r8k9p00001xyz',
+        'name': 'My Updated App',
+        'description': 'Updated description',
+        'memoryLimit': '1g',
+        'cpuLimit': '2.0',
+        'replicas': 2,
+        'autoDeploy': False
+    }
+)
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Success
+{
+  "success": true
+}
+```
+
+```json 400 Bad Request
+{
+  "error": {
+    "message": "Error updating application",
+    "code": "BAD_REQUEST"
+  }
+}
+```
+</ResponseExample>
+
+Updates application configuration. You can update any field except `serverId`. Most configuration changes require a redeploy to take effect.
+
+### Endpoint
+
+```
+POST /application.update
+```
+
+### Request Body
+
+<ParamField body="applicationId" type="string" required>
+  Unique identifier of the application to update.
+</ParamField>
+
+All other fields from the application schema are optional and can be updated:
+
+<ParamField body="name" type="string">
+  Display name of the application.
+</ParamField>
+
+<ParamField body="appName" type="string">
+  Internal application name. Must be unique.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Application description.
+</ParamField>
+
+<ParamField body="memoryLimit" type="string">
+  Memory limit (e.g., `"512m"`, `"1g"`, `"2g"`).
+</ParamField>
+
+<ParamField body="memoryReservation" type="string">
+  Guaranteed memory.
+</ParamField>
+
+<ParamField body="cpuLimit" type="string">
+  CPU limit (e.g., `"0.5"`, `"1.0"`, `"2.0"`).
+</ParamField>
+
+<ParamField body="cpuReservation" type="string">
+  Guaranteed CPU.
+</ParamField>
+
+<ParamField body="replicas" type="number">
+  Number of replicas.
+</ParamField>
+
+<ParamField body="autoDeploy" type="boolean">
+  Enable/disable automatic deployments on git push.
+</ParamField>
+
+<ParamField body="command" type="string">
+  Override container command.
+</ParamField>
+
+<ParamField body="args" type="string[]">
+  Container command arguments.
+</ParamField>
+
+<Note>
+  See the full application schema in the Create Application endpoint for all available fields.
+</Note>
+
+---
+
+## Start Application
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/application.start \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"applicationId": "cm5r8k9p00001xyz"}'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Success
+{
+  "applicationId": "cm5r8k9p00001xyz",
+  "applicationStatus": "done"
+}
+```
+</ResponseExample>
+
+Starts a stopped application container. The application status is updated to `done`.
+
+### Endpoint
+
+```
+POST /application.start
+```
+
+### Request Body
+
+<ParamField body="applicationId" type="string" required>
+  Unique identifier of the application to start.
+</ParamField>
+
+---
+
+## Stop Application
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/application.stop \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"applicationId": "cm5r8k9p00001xyz"}'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Success
+{
+  "applicationId": "cm5r8k9p00001xyz",
+  "applicationStatus": "idle"
+}
+```
+</ResponseExample>
+
+Stops a running application container. The application status is updated to `idle`.
+
+### Endpoint
+
+```
+POST /application.stop
+```
+
+### Request Body
+
+<ParamField body="applicationId" type="string" required>
+  Unique identifier of the application to stop.
+</ParamField>
+
+---
+
+## Reload Application
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/application.reload \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "applicationId": "cm5r8k9p00001xyz",
+    "appName": "my-web-app"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Success
+{
+  "success": true
+}
+```
+</ResponseExample>
+
+Reloads the application container configuration without rebuilding. Useful for applying Traefik configuration changes.
+
+### Endpoint
+
+```
+POST /application.reload
+```
+
+### Request Body
+
+<ParamField body="applicationId" type="string" required>
+  Unique identifier of the application to reload.
+</ParamField>
+
+<ParamField body="appName" type="string" required>
+  Internal application name.
+</ParamField>
+
+---
+
+## Delete Application
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/application.delete \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"applicationId": "cm5r8k9p00001xyz"}'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/application.delete', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    applicationId: 'cm5r8k9p00001xyz'
+  })
+});
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-dokploy-instance.com/api/application.delete',
+    headers={
+        'Authorization': 'Bearer YOUR_API_TOKEN',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'applicationId': 'cm5r8k9p00001xyz'
+    }
+)
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Success
+{
+  "applicationId": "cm5r8k9p00001xyz",
+  "name": "My Web App",
+  "appName": "my-web-app"
+}
+```
+
+```json 401 Unauthorized
+{
+  "error": {
+    "message": "You are not authorized to delete this application",
+    "code": "UNAUTHORIZED"
+  }
+}
+```
+</ResponseExample>
+
+Permanently deletes an application and all associated resources including:
+
+- Application containers
+- Deployment records
+- Source code directory
+- Monitoring data
+- Traefik configuration
+- Middlewares
+
+### Endpoint
+
+```
+POST /application.delete
+```
+
+### Request Body
+
+<ParamField body="applicationId" type="string" required>
+  Unique identifier of the application to delete.
+</ParamField>
+
+<Warning>
+  This action is irreversible. All application data, deployment history, and configurations will be permanently deleted.
+</Warning>
+
+---
+
+## Move Application
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/application.move \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "applicationId": "cm5r8k9p00001xyz",
+    "targetEnvironmentId": "cm5r8k9p00007xyz"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Success
+{
+  "applicationId": "cm5r8k9p00001xyz",
+  "environmentId": "cm5r8k9p00007xyz"
+}
+```
+</ResponseExample>
+
+Moves an application to a different environment within the same organization.
+
+### Endpoint
+
+```
+POST /application.move
+```
+
+### Request Body
+
+<ParamField body="applicationId" type="string" required>
+  Unique identifier of the application to move.
+</ParamField>
+
+<ParamField body="targetEnvironmentId" type="string" required>
+  ID of the environment to move the application to.
+</ParamField>
+
+---
+
+## Refresh Token
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/application.refreshToken \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"applicationId": "cm5r8k9p00001xyz"}'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Success
+{
+  "success": true
+}
+```
+</ResponseExample>
+
+Generates a new refresh token for the application. This token is used for webhook-based deployments.
+
+### Endpoint
+
+```
+POST /application.refreshToken
+```
+
+### Request Body
+
+<ParamField body="applicationId" type="string" required>
+  Unique identifier of the application.
+</ParamField>
+
+## Best Practices
+
+<Tip>
+  Always retrieve the current application state before making updates to avoid overwriting recent changes.
+</Tip>
+
+<Info>
+  Most configuration changes (memory limits, CPU limits, environment variables) require a redeploy to take effect.
+</Info>
+
+<Warning>
+  The `appName` field must remain unique. If you change it, ensure no other application is using that name.
+</Warning>

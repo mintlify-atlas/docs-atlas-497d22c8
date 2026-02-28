@@ -1,0 +1,335 @@
+---
+title: Deployments API
+description: Manage and monitor deployments for your applications and services in Dokploy.
+---
+
+## Overview
+
+The Deployments API provides endpoints to list, monitor, and manage deployments across your applications, compose services, and servers. Each deployment represents a build and deploy operation with logs, status, and metadata.
+
+## Endpoints
+
+### List Application Deployments
+
+Retrieve all deployments for a specific application.
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/deployment.all?applicationId=app_abc123" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/deployment.all?applicationId=app_abc123',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const deployments = await response.json();
+```
+</CodeGroup>
+
+#### Query Parameters
+
+<ParamField query="applicationId" type="string" required>
+  The unique identifier of the application to retrieve deployments for.
+</ParamField>
+
+#### Response
+
+Returns an array of deployment objects ordered by creation date (most recent first).
+
+<ResponseField name="deploymentId" type="string">
+  Unique identifier for the deployment.
+</ResponseField>
+
+<ResponseField name="title" type="string">
+  Deployment title or description.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Additional deployment description.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current deployment status. One of: `pending`, `running`, `done`, `error`.
+</ResponseField>
+
+<ResponseField name="applicationId" type="string">
+  Associated application ID.
+</ResponseField>
+
+<ResponseField name="logPath" type="string">
+  Path to deployment logs.
+</ResponseField>
+
+<ResponseField name="pid" type="number">
+  Process ID of the running deployment (if applicable).
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp of deployment creation.
+</ResponseField>
+
+<ResponseField name="rollback" type="object">
+  Rollback deployment information (if this deployment was rolled back).
+</ResponseField>
+
+---
+
+### List Compose Deployments
+
+Retrieve all deployments for a Docker Compose service.
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/deployment.allByCompose?composeId=compose_xyz789" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/deployment.allByCompose?composeId=compose_xyz789',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const deployments = await response.json();
+```
+</CodeGroup>
+
+#### Query Parameters
+
+<ParamField query="composeId" type="string" required>
+  The unique identifier of the compose service to retrieve deployments for.
+</ParamField>
+
+#### Response
+
+Returns an array of deployment objects for the compose service.
+
+---
+
+### List Server Deployments
+
+Retrieve all deployments for a specific server.
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/deployment.allByServer?serverId=server_def456" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/deployment.allByServer?serverId=server_def456',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const deployments = await response.json();
+```
+</CodeGroup>
+
+#### Query Parameters
+
+<ParamField query="serverId" type="string" required>
+  The unique identifier of the server to retrieve deployments for.
+</ParamField>
+
+#### Response
+
+Returns an array of all deployment operations on the specified server.
+
+---
+
+### List Deployments by Type
+
+Retrieve deployments filtered by service type and ID.
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/deployment.allByType?id=app_abc123&type=application" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/deployment.allByType?id=app_abc123&type=application',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const deployments = await response.json();
+```
+</CodeGroup>
+
+#### Query Parameters
+
+<ParamField query="id" type="string" required>
+  The unique identifier of the service.
+</ParamField>
+
+<ParamField query="type" type="string" required>
+  The type of service. One of:
+  - `application` - Standard application deployment
+  - `compose` - Docker Compose service
+  - `server` - Server deployment
+  - `schedule` - Scheduled deployment
+  - `previewDeployment` - Preview deployment
+  - `backup` - Backup operation
+  - `volumeBackup` - Volume backup operation
+</ParamField>
+
+#### Response
+
+Returns an array of deployments matching the specified type and ID, including rollback information.
+
+<ResponseField name="deployments" type="array">
+  Array of deployment objects.
+  
+  <Expandable title="deployment object">
+    <ResponseField name="deploymentId" type="string">
+      Unique deployment identifier.
+    </ResponseField>
+    
+    <ResponseField name="title" type="string">
+      Deployment title.
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Deployment status: `pending`, `running`, `done`, or `error`.
+    </ResponseField>
+    
+    <ResponseField name="rollback" type="object">
+      Rollback deployment details if this deployment has been rolled back.
+    </ResponseField>
+    
+    <ResponseField name="createdAt" type="string">
+      ISO 8601 timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### Kill Deployment Process
+
+Terminate a running deployment by killing its process.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/deployment.killProcess \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "deploymentId": "deploy_ghi789"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/deployment.killProcess', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    deploymentId: 'deploy_ghi789'
+  })
+});
+
+const result = await response.json();
+```
+</CodeGroup>
+
+#### Request Body
+
+<ParamField body="deploymentId" type="string" required>
+  The ID of the deployment process to terminate.
+</ParamField>
+
+#### Response
+
+The deployment status will be updated to `error` and the process will be killed using `kill -9`.
+
+<Warning>
+  Killing a deployment process may leave your application in an inconsistent state. Use this endpoint only when a deployment is stuck or unresponsive.
+</Warning>
+
+<Note>
+  If the deployment is running on a remote server, the kill command will be executed remotely via SSH.
+</Note>
+
+---
+
+### Remove Deployment
+
+Permanently delete a deployment record.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/deployment.removeDeployment \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "deploymentId": "deploy_ghi789"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/deployment.removeDeployment', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    deploymentId: 'deploy_ghi789'
+  })
+});
+
+const result = await response.json();
+```
+</CodeGroup>
+
+#### Request Body
+
+<ParamField body="deploymentId" type="string" required>
+  The ID of the deployment to remove.
+</ParamField>
+
+<Note>
+  Removing a deployment only deletes the deployment record and logs. It does not affect the running application or service.
+</Note>
+
+## Deployment States
+
+Deployments transition through the following states:
+
+1. **pending** - Deployment is queued and waiting to start
+2. **running** - Deployment is currently in progress
+3. **done** - Deployment completed successfully
+4. **error** - Deployment failed or was terminated
+
+## Monitoring Deployments
+
+You can monitor deployment progress by:
+
+1. Polling the deployment endpoints to check status changes
+2. Reading deployment logs from the `logPath` field
+3. Monitoring the `pid` field for running deployments
+4. Checking the `createdAt` timestamp to track deployment duration

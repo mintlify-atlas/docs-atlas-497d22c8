@@ -1,0 +1,665 @@
+---
+title: "Redis"
+description: "Deploy and manage Redis in-memory data stores on Dokploy"
+---
+
+Redis is an open-source, in-memory data structure store used as a database, cache, message broker, and streaming engine. It's known for exceptional performance and versatility.
+
+## Creating a Redis Database
+
+<Steps>
+  <Step title="Navigate to Databases">
+    In your Dokploy dashboard, select your environment and click **Add Database** > **Redis**.
+  </Step>
+  
+  <Step title="Configure Basic Settings">
+    Provide the required information:
+    
+    - **Name**: Display name for your Redis instance
+    - **App Name**: Internal DNS name (e.g., `redis-cache`)
+    - **Description**: Optional notes about usage
+    - **Docker Image**: Redis version (default: `redis:8`)
+  </Step>
+  
+  <Step title="Set Password">
+    Configure Redis authentication:
+    
+    ```bash
+    Password: <strong-password>
+    ```
+    
+    <Note>
+    Redis uses a single password for authentication. All clients must provide this password.
+    </Note>
+  </Step>
+  
+  <Step title="Deploy">
+    Click **Create** to deploy. Dokploy will:
+    - Pull the Redis Docker image
+    - Create a volume at `/data` for persistence
+    - Start Redis with password authentication
+  </Step>
+</Steps>
+
+## Connection Information
+
+<Tabs>
+  <Tab title="Internal Connection">
+    Applications in the same environment connect via internal DNS:
+    
+    ```bash
+    Host: <app-name>  # e.g., redis-cache
+    Port: 6379
+    Password: <your-password>
+    ```
+    
+    **Connection String Examples:**
+    
+    ```bash
+    # Standard Redis URL
+    redis://:password@redis-cache:6379
+    
+    # With database number (0-15)
+    redis://:password@redis-cache:6379/0
+    
+    # Redis CLI
+    redis-cli -h redis-cache -p 6379 -a password
+    ```
+  </Tab>
+  
+  <Tab title="External Connection">
+    To enable external access:
+    
+    1. Navigate to **Settings** > **External Port**
+    2. Assign an external port (e.g., `6380`)
+    3. Click **Save** to redeploy
+    
+    **Connection String Examples:**
+    
+    ```bash
+    # Standard Redis URL
+    redis://:password@your-server.com:6380
+    
+    # Redis CLI
+    redis-cli -h your-server.com -p 6380 -a password
+    ```
+    
+    <Warning>
+    Redis is designed for trusted environments. Only expose externally with proper firewall rules and strong passwords.
+    </Warning>
+  </Tab>
+  
+  <Tab title="Application Clients">
+    Connection examples for popular languages:
+    
+    **Node.js (ioredis):**
+    ```javascript
+    const Redis = require('ioredis');
+    
+    const redis = new Redis({
+      host: 'redis-cache',
+      port: 6379,
+      password: 'password',
+      db: 0
+    });
+    
+    await redis.set('key', 'value');
+    const value = await redis.get('key');
+    ```
+    
+    **Python (redis-py):**
+    ```python
+    import redis
+    
+    r = redis.Redis(
+      host='redis-cache',
+      port=6379,
+      password='password',
+      db=0,
+      decode_responses=True
+    )
+    
+    r.set('key', 'value')
+    value = r.get('key')
+    ```
+    
+    **Go (go-redis):**
+    ```go
+    import "github.com/go-redis/redis/v8"
+    
+    client := redis.NewClient(&redis.Options{
+      Addr:     "redis-cache:6379",
+      Password: "password",
+      DB:       0,
+    })
+    
+    ctx := context.Background()
+    client.Set(ctx, "key", "value", 0)
+    val, _ := client.Get(ctx, "key").Result()
+    ```
+  </Tab>
+</Tabs>
+
+## Configuration
+
+### Environment Variables
+
+Customize Redis behavior:
+
+```bash
+# Memory management
+REDIS_MAXMEMORY=512mb
+REDIS_MAXMEMORY_POLICY=allkeys-lru
+
+# Persistence
+REDIS_SAVE="900 1 300 10 60 10000"  # RDB snapshots
+REDIS_APPENDONLY=yes                  # AOF persistence
+REDIS_APPENDFSYNC=everysec            # AOF sync frequency
+
+# Performance
+REDIS_DATABASES=16
+REDIS_TCP_BACKLOG=511
+REDIS_TIMEOUT=300
+REDIS_TCP_KEEPALIVE=300
+
+# Slowlog
+REDIS_SLOWLOG_LOG_SLOWER_THAN=10000  # microseconds
+REDIS_SLOWLOG_MAX_LEN=128
+
+# Timezone
+TZ=America/New_York
+```
+
+### Resource Allocation
+
+Redis resource recommendations:
+
+| Use Case          | Memory Reservation | Memory Limit | CPU Reservation | CPU Limit |
+|-------------------|-------------------|--------------|-----------------|------------|
+| Session Store     | 128MB             | 256MB        | 0.1             | 0.25       |
+| Cache (Small)     | 256MB             | 512MB        | 0.25            | 0.5        |
+| Cache (Medium)    | 512MB             | 1GB          | 0.5             | 1.0        |
+| Cache (Large)     | 1GB               | 2GB          | 1.0             | 2.0        |
+| Message Queue     | 512MB             | 2GB          | 0.5             | 1.0        |
+
+<Note>
+Redis stores all data in memory. Set memory limits appropriately based on your dataset size.
+</Note>
+
+### Docker Image Versions
+
+Redis version options:
+
+```bash
+# Latest versions
+redis:8           # Default (Redis 7.x or 8.x if available)
+redis:7           # Redis 7.x
+redis:7.2         # Redis 7.2.x
+redis:6           # Redis 6.x
+
+# Alpine variants (smaller size)
+redis:7-alpine
+redis:6-alpine
+
+# Specific versions
+redis:7.2.4
+redis:6.2.14
+```
+
+## Database Operations
+
+### Lifecycle Management
+
+<Tabs>
+  <Tab title="Start/Stop">
+    Control Redis availability:
+    
+    **Start**:
+    - Status: `done`
+    - Accepts connections
+    - Loads persisted data
+    
+    **Stop**:
+    - Status: `idle`
+    - Saves data to disk
+    - Closes all connections
+    - No resource usage
+  </Tab>
+  
+  <Tab title="Reload">
+    Restart Redis:
+    
+    1. Click **Reload**
+    2. Redis saves data
+    3. Container restarts
+    4. Data reloads from persistence
+    
+    Use reload for:
+    - Applying configuration changes
+    - Clearing memory
+    - Troubleshooting issues
+  </Tab>
+  
+  <Tab title="Rebuild">
+    Rebuild the container:
+    
+    1. Go to **Settings** > **Rebuild**
+    2. Confirm rebuild
+    3. Container recreated
+    4. Persisted data preserved
+    
+    <Warning>
+    Brief downtime during rebuild. Plan accordingly.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Volume Management
+
+Redis stores persistent data in a Docker volume:
+
+```bash
+Volume Name: {appName}-data
+Mount Path: /data
+```
+
+**Volume contents:**
+- RDB snapshots (`dump.rdb`)
+- AOF files (`appendonly.aof`)
+- Configuration backups
+
+<Note>
+Redis persistence is optional. Configure RDB and/or AOF based on your durability requirements.
+</Note>
+
+## Persistence Options
+
+### RDB (Redis Database)
+
+Point-in-time snapshots:
+
+```bash
+# Save frequency: "seconds changes"
+REDIS_SAVE="900 1 300 10 60 10000"
+
+# Manual save commands
+SAVE      # Blocking save
+BGSAVE    # Background save
+```
+
+**Pros:**
+- Compact single file
+- Fast restart
+- Good for backups
+
+**Cons:**
+- Data loss between snapshots
+- Fork may use 2x memory
+
+### AOF (Append Only File)
+
+Logs every write operation:
+
+```bash
+REDIS_APPENDONLY=yes
+REDIS_APPENDFSYNC=everysec  # always, everysec, no
+```
+
+**Pros:**
+- Minimal data loss
+- Append-only (safer)
+- Auto-rewrite when large
+
+**Cons:**
+- Larger file size
+- Slower restart
+- Small performance impact
+
+### Recommendation
+
+For production, use both:
+
+```bash
+# Enable both RDB and AOF
+REDIS_SAVE="900 1 300 10"
+REDIS_APPENDONLY=yes
+REDIS_APPENDFSYNC=everysec
+```
+
+## Advanced Configuration
+
+### Custom Startup Options
+
+**Command:**
+```bash
+redis-server
+```
+
+**Arguments:**
+```bash
+--maxmemory 512mb
+--maxmemory-policy allkeys-lru
+--appendonly yes
+--appendfsync everysec
+--save 900 1
+--save 300 10
+```
+
+### Health Check Configuration
+
+```json
+{
+  "test": ["CMD-SHELL", "redis-cli ping | grep PONG"],
+  "interval": 30000000000,
+  "timeout": 5000000000,
+  "retries": 3
+}
+```
+
+### Restart Policy
+
+```json
+{
+  "condition": "on-failure",
+  "delay": 5000000000,
+  "maxAttempts": 3
+}
+```
+
+## Common Use Cases
+
+<Tabs>
+  <Tab title="Session Store">
+    Store user sessions:
+    
+    ```bash
+    Docker Image: redis:7-alpine
+    Memory Limit: 256MB
+    CPU Limit: 0.25
+    
+    # Environment
+    REDIS_MAXMEMORY=200mb
+    REDIS_MAXMEMORY_POLICY=allkeys-lru
+    REDIS_SAVE=""
+    REDIS_APPENDONLY=no
+    ```
+    
+    No persistence needed - sessions can be recreated.
+  </Tab>
+  
+  <Tab title="Application Cache">
+    High-performance caching:
+    
+    ```bash
+    Docker Image: redis:7
+    Memory Limit: 1GB
+    CPU Limit: 0.5
+    
+    # Environment
+    REDIS_MAXMEMORY=900mb
+    REDIS_MAXMEMORY_POLICY=allkeys-lru
+    REDIS_SAVE="900 1"
+    REDIS_APPENDONLY=no
+    ```
+    
+    Occasional snapshots for warm start.
+  </Tab>
+  
+  <Tab title="Message Queue">
+    Reliable message broker:
+    
+    ```bash
+    Docker Image: redis:7
+    Memory Limit: 2GB
+    CPU Limit: 1.0
+    
+    # Environment
+    REDIS_MAXMEMORY=1800mb
+    REDIS_MAXMEMORY_POLICY=noeviction
+    REDIS_APPENDONLY=yes
+    REDIS_APPENDFSYNC=everysec
+    ```
+    
+    Full persistence to prevent message loss.
+  </Tab>
+  
+  <Tab title="Rate Limiting">
+    API rate limiting:
+    
+    ```bash
+    Docker Image: redis:7-alpine
+    Memory Limit: 128MB
+    CPU Limit: 0.1
+    
+    # Environment
+    REDIS_MAXMEMORY=100mb
+    REDIS_MAXMEMORY_POLICY=allkeys-lfu
+    REDIS_SAVE=""
+    REDIS_APPENDONLY=no
+    ```
+    
+    No persistence - rate limits reset on restart.
+  </Tab>
+</Tabs>
+
+## Memory Policies
+
+Configure eviction when memory limit is reached:
+
+| Policy            | Description                                    | Use Case                |
+|-------------------|------------------------------------------------|-------------------------|
+| `noeviction`      | Return errors when memory full                 | Message queues          |
+| `allkeys-lru`     | Evict least recently used keys                 | General cache           |
+| `allkeys-lfu`     | Evict least frequently used keys               | Frequency-based cache   |
+| `volatile-lru`    | Evict LRU keys with expiration                 | Mixed workload          |
+| `volatile-ttl`    | Evict keys with shortest TTL                   | Time-sensitive data     |
+| `allkeys-random`  | Evict random keys                              | Uniform importance      |
+
+## Monitoring and Logs
+
+View Redis logs:
+
+1. Open your Redis service
+2. Navigate to **Logs** tab
+3. Monitor operations and errors
+
+**Common log patterns:**
+```bash
+# Successful startup
+Redis server started, Redis version 7.2.4
+Server initialized
+Ready to accept connections
+
+# Persistence
+Background saving started by pid 123
+DB saved on disk
+
+# Memory
+Used memory: 45.67M
+Memory usage: 45.67M (5% of limit)
+```
+
+## Redis CLI Commands
+
+Useful commands for administration:
+
+```bash
+# Connection test
+PING
+# Response: PONG
+
+# Authentication
+AUTH password
+
+# Information
+INFO
+INFO memory
+INFO stats
+
+# Memory usage
+MEMORY USAGE key
+MEMORY STATS
+
+# Slow log
+SLOWLOG GET 10
+SLOWLOG RESET
+
+# Key operations
+KEYS pattern       # Don't use in production!
+SCAN 0 MATCH *     # Use SCAN instead
+DBSIZE
+
+# Persistence
+SAVE               # Blocking save
+BGSAVE             # Background save
+LASTSAVE           # Last save timestamp
+BGREWRITEAOF       # Rewrite AOF file
+
+# Performance
+MONITOR            # Watch commands in real-time
+CLIENT LIST        # Connected clients
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Cannot connect">
+    Connection troubleshooting:
+    
+    1. **Verify host**: Use app name internally
+    2. **Check port**: 6379 internal, custom external
+    3. **Test password**: Ensure correct password
+    4. **Database status**: Must be `done`
+    
+    Test connection:
+    ```bash
+    # Internal
+    redis-cli -h redis-cache -p 6379 -a password PING
+    
+    # External
+    redis-cli -h your-server.com -p 6380 -a password PING
+    ```
+  </Accordion>
+  
+  <Accordion title="Out of memory">
+    Redis hitting memory limits:
+    
+    1. Check current usage:
+       ```bash
+       redis-cli INFO memory
+       ```
+    
+    2. Solutions:
+       - Increase memory limit
+       - Enable eviction:
+         ```bash
+         REDIS_MAXMEMORY_POLICY=allkeys-lru
+         ```
+       - Set expiration on keys:
+         ```bash
+         EXPIRE key seconds
+         ```
+       - Clear unused data:
+         ```bash
+         FLUSHDB  # Be careful!
+         ```
+  </Accordion>
+  
+  <Accordion title="Slow performance">
+    Performance optimization:
+    
+    1. **Check slow log**:
+       ```bash
+       SLOWLOG GET 10
+       ```
+    
+    2. **Avoid KEYS command**: Use SCAN instead
+    
+    3. **Optimize data structures**:
+       - Use hashes for objects
+       - Use sets for unique items
+       - Use sorted sets for rankings
+    
+    4. **Enable pipelining** in your client
+    
+    5. **Increase memory** if heavily evicting
+  </Accordion>
+  
+  <Accordion title="Data loss after restart">
+    Persistence not configured:
+    
+    1. **Enable RDB snapshots**:
+       ```bash
+       REDIS_SAVE="900 1 300 10"
+       ```
+    
+    2. **Enable AOF**:
+       ```bash
+       REDIS_APPENDONLY=yes
+       REDIS_APPENDFSYNC=everysec
+       ```
+    
+    3. **Manual save**:
+       ```bash
+       redis-cli BGSAVE
+       ```
+    
+    4. Verify persistence files exist in volume
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+### Security
+
+1. **Strong password**: Use complex passwords
+2. **Rename dangerous commands**:
+   ```bash
+   --rename-command FLUSHDB ""
+   --rename-command FLUSHALL ""
+   --rename-command CONFIG "CONFIG_xyz123"
+   ```
+3. **Limit external access**: Only expose when necessary
+4. **Use firewall rules**: Restrict IP access
+
+### Performance
+
+1. **Set expiration**: Use TTL on temporary data
+2. **Choose right data structures**: Optimize for your use case
+3. **Use pipelining**: Batch commands together
+4. **Monitor memory**: Track usage and evictions
+5. **Avoid blocking commands**: Use SCAN not KEYS
+
+### Reliability
+
+1. **Configure persistence**: Based on durability needs
+2. **Monitor logs**: Check for warnings
+3. **Set memory limits**: Prevent OOM
+4. **Regular backups**: Copy RDB/AOF files
+5. **Test recovery**: Practice restore procedures
+
+## Redis Commander
+
+Use Redis Commander for web-based management:
+
+```bash
+# Run as Docker container
+docker run -d \
+  --name redis-commander \
+  -p 8081:8081 \
+  -e REDIS_HOSTS=local:redis-cache:6379:0:password \
+  rediscommander/redis-commander
+```
+
+Access at `http://localhost:8081`
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Database Backups" icon="clock-rotate-left" href="/databases/backups">
+    Redis doesn't use standard backups - configure persistence instead
+  </Card>
+  <Card title="PostgreSQL" icon="database" href="/databases/postgresql">
+    Deploy a PostgreSQL database
+  </Card>
+</CardGroup>

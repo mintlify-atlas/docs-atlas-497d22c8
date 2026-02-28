@@ -1,0 +1,419 @@
+---
+title: MySQL
+description: API endpoints for managing MySQL databases in Dokploy
+---
+
+## Overview
+
+The MySQL API allows you to create, manage, deploy, and monitor MySQL database instances. MySQL databases run as Docker containers with support for automated backups, external port configuration, and resource management.
+
+## Create MySQL Database
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.create \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "production-mysql",
+    "appName": "prod-mysql",
+    "databaseName": "myapp",
+    "databaseUser": "admin",
+    "databasePassword": "securePassword123!",
+    "databaseRootPassword": "rootPassword456!",
+    "dockerImage": "mysql:8",
+    "environmentId": "env_123456",
+    "description": "Production MySQL database"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "mysqlId": "mysql_abc123",
+  "name": "production-mysql",
+  "appName": "prod-mysql",
+  "databaseName": "myapp",
+  "databaseUser": "admin",
+  "dockerImage": "mysql:8",
+  "applicationStatus": "idle",
+  "createdAt": "2024-02-28T12:00:00Z"
+}
+```
+</ResponseExample>
+
+### Request Body
+
+<ParamField path="name" type="string" required>
+  Display name for the MySQL database
+</ParamField>
+
+<ParamField path="appName" type="string" required>
+  Unique application name used for Docker container naming (minimum 1 character)
+</ParamField>
+
+<ParamField path="databaseName" type="string" required>
+  Name of the MySQL database to create
+</ParamField>
+
+<ParamField path="databaseUser" type="string" required>
+  Username for database authentication
+</ParamField>
+
+<ParamField path="databasePassword" type="string" required>
+  Password for the database user. Must match pattern: `^[a-zA-Z0-9@#%^&*()_+\-=[\]{}|;:,.<>?~`]*$`
+</ParamField>
+
+<ParamField path="databaseRootPassword" type="string" required>
+  Root password for MySQL. Must match pattern: `^[a-zA-Z0-9@#%^&*()_+\-=[\]{}|;:,.<>?~`]*$`
+</ParamField>
+
+<ParamField path="environmentId" type="string" required>
+  ID of the environment where the database will be deployed
+</ParamField>
+
+<ParamField path="dockerImage" type="string" default="mysql:8">
+  Docker image to use for MySQL (e.g., mysql:8, mysql:9)
+</ParamField>
+
+<ParamField path="description" type="string" nullable>
+  Optional description for the database instance
+</ParamField>
+
+<ParamField path="serverId" type="string" nullable>
+  ID of the server where the database should be deployed (required in cloud environments)
+</ParamField>
+
+## Get MySQL Database
+
+Retrieve details about a specific MySQL database instance.
+
+<RequestExample>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/mysql.one?mysqlId=mysql_abc123" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+</RequestExample>
+
+### Query Parameters
+
+<ParamField query="mysqlId" type="string" required>
+  Unique identifier of the MySQL database
+</ParamField>
+
+## Deploy MySQL Database
+
+Deploy or redeploy a MySQL database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.deploy \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mysqlId": "mysql_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mysqlId" type="string" required>
+  ID of the MySQL database to deploy
+</ParamField>
+
+## Start MySQL Database
+
+Start a stopped MySQL database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.start \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mysqlId": "mysql_abc123"
+  }'
+```
+</RequestExample>
+
+## Stop MySQL Database
+
+Stop a running MySQL database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.stop \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mysqlId": "mysql_abc123"
+  }'
+```
+</RequestExample>
+
+## Reload MySQL Database
+
+Reload (restart) a MySQL database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.reload \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mysqlId": "mysql_abc123",
+    "appName": "prod-mysql"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mysqlId" type="string" required>
+  ID of the MySQL database to reload
+</ParamField>
+
+<ParamField path="appName" type="string" required>
+  Application name of the MySQL database (minimum 1 character)
+</ParamField>
+
+## Update MySQL Database
+
+Update MySQL database configuration, including credentials, resources, and Docker image.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.update \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mysqlId": "mysql_abc123",
+    "name": "production-mysql-updated",
+    "databasePassword": "newSecurePassword456!",
+    "memoryLimit": "2g",
+    "cpuLimit": "1.5"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mysqlId" type="string" required>
+  ID of the MySQL database to update (minimum 1 character)
+</ParamField>
+
+<ParamField path="name" type="string">
+  Updated display name (minimum 1 character)
+</ParamField>
+
+<ParamField path="appName" type="string">
+  Updated application name (minimum 1 character)
+</ParamField>
+
+<ParamField path="databaseName" type="string">
+  Updated database name (minimum 1 character)
+</ParamField>
+
+<ParamField path="databaseUser" type="string">
+  Updated database username (minimum 1 character)
+</ParamField>
+
+<ParamField path="databasePassword" type="string">
+  Updated database password
+</ParamField>
+
+<ParamField path="databaseRootPassword" type="string">
+  Updated root password
+</ParamField>
+
+<ParamField path="dockerImage" type="string" default="mysql:8">
+  Updated Docker image version
+</ParamField>
+
+<ParamField path="memoryReservation" type="string" nullable>
+  Memory reservation (e.g., "512m", "1g")
+</ParamField>
+
+<ParamField path="memoryLimit" type="string" nullable>
+  Memory limit (e.g., "1g", "2g")
+</ParamField>
+
+<ParamField path="cpuReservation" type="string" nullable>
+  CPU reservation (e.g., "0.5", "1.0")
+</ParamField>
+
+<ParamField path="cpuLimit" type="string" nullable>
+  CPU limit (e.g., "1.0", "2.0")
+</ParamField>
+
+<ParamField path="command" type="string" nullable>
+  Custom command to run in the container
+</ParamField>
+
+<ParamField path="args" type="array" nullable>
+  Command line arguments for the MySQL server
+</ParamField>
+
+<ParamField path="externalPort" type="number" nullable>
+  External port to expose MySQL
+</ParamField>
+
+## Save Environment Variables
+
+Update environment variables for the MySQL database container.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.saveEnvironment \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mysqlId": "mysql_abc123",
+    "env": "MYSQL_MAX_CONNECTIONS=200\nMYSQL_INNODB_BUFFER_POOL_SIZE=1G"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mysqlId" type="string" required>
+  ID of the MySQL database
+</ParamField>
+
+<ParamField path="env" type="string" nullable>
+  Environment variables in KEY=VALUE format, separated by newlines
+</ParamField>
+
+## Save External Port
+
+Configure external port mapping for the MySQL database.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.saveExternalPort \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mysqlId": "mysql_abc123",
+    "externalPort": 3306
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mysqlId" type="string" required>
+  ID of the MySQL database
+</ParamField>
+
+<ParamField path="externalPort" type="number" nullable required>
+  Port number to expose MySQL externally. Set to null to remove external port mapping.
+</ParamField>
+
+## Change Status
+
+Manually update the application status of a MySQL database.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.changeStatus \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mysqlId": "mysql_abc123",
+    "applicationStatus": "done"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mysqlId" type="string" required>
+  ID of the MySQL database
+</ParamField>
+
+<ParamField path="applicationStatus" type="string" required>
+  New status. Options: `idle`, `running`, `done`, `error`
+</ParamField>
+
+## Move MySQL Database
+
+Move a MySQL database to a different environment.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.move \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mysqlId": "mysql_abc123",
+    "targetEnvironmentId": "env_789xyz"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mysqlId" type="string" required>
+  ID of the MySQL database to move
+</ParamField>
+
+<ParamField path="targetEnvironmentId" type="string" required>
+  ID of the destination environment
+</ParamField>
+
+## Rebuild MySQL Database
+
+Rebuild the MySQL database container from scratch.
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.rebuild \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mysqlId": "mysql_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mysqlId" type="string" required>
+  ID of the MySQL database to rebuild
+</ParamField>
+
+## Remove MySQL Database
+
+Delete a MySQL database and all associated resources, including backups and scheduled jobs.
+
+<Warning>
+  This action is irreversible. All database data and backups will be permanently deleted.
+</Warning>
+
+<RequestExample>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/mysql.remove \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mysqlId": "mysql_abc123"
+  }'
+```
+</RequestExample>
+
+### Request Body
+
+<ParamField path="mysqlId" type="string" required>
+  ID of the MySQL database to remove
+</ParamField>
+
+## Backup Operations
+
+For backup and restore operations, see the [Backup API](/api-reference/backup) documentation.
+
+- Create automated backups: `backup.create`
+- Manual backup: `backup.manualBackupMySql`
+- Restore from backup: `backup.restoreBackupWithLogs`

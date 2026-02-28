@@ -1,0 +1,172 @@
+---
+title: Applications API Overview
+description: Comprehensive API reference for managing applications in Dokploy - create, deploy, and manage containerized applications with multiple source providers
+---
+
+The Applications API provides complete control over your containerized applications in Dokploy. Deploy from GitHub, GitLab, Bitbucket, Gitea, Docker registries, or custom Git repositories.
+
+## Core Concepts
+
+### Application Lifecycle
+
+Applications in Dokploy follow a complete lifecycle:
+
+- **Create**: Initialize a new application with basic configuration
+- **Configure**: Set up source providers, build settings, and environment variables
+- **Deploy**: Build and deploy your application
+- **Manage**: Start, stop, reload, and monitor running applications
+- **Update**: Modify configuration and redeploy
+- **Delete**: Remove applications and clean up resources
+
+### Application Status
+
+Applications can be in one of four states:
+
+- `idle` - Application is not running
+- `running` - Application is currently building or deploying
+- `done` - Application is successfully deployed and running
+- `error` - Application encountered an error during deployment
+
+### Source Types
+
+Dokploy supports multiple source types for deploying applications:
+
+- **github** - Deploy from GitHub repositories
+- **gitlab** - Deploy from GitLab repositories
+- **bitbucket** - Deploy from Bitbucket repositories
+- **gitea** - Deploy from Gitea repositories
+- **docker** - Deploy from Docker images in registries
+- **git** - Deploy from custom Git repositories with SSH keys
+- **drop** - Deploy by uploading a ZIP file
+
+### Build Types
+
+Applications can be built using different build strategies:
+
+- **nixpacks** (default) - Automatic buildpack detection
+- **dockerfile** - Use Dockerfile for building
+- **heroku_buildpacks** - Heroku buildpacks support
+- **paketo_buildpacks** - Cloud Native Buildpacks
+- **railpack** - Specialized Rails buildpack
+- **static** - Static site deployment
+
+## Available Endpoints
+
+### Application Management
+
+<CardGroup cols={2}>
+  <Card title="Create Application" icon="plus" href="/api-reference/applications/create">
+    Create a new application with basic configuration
+  </Card>
+  
+  <Card title="Get Application" icon="eye" href="/api-reference/applications/manage#get-application-details">
+    Retrieve detailed information about an application
+  </Card>
+  
+  <Card title="Update Application" icon="pen" href="/api-reference/applications/manage#update-application">
+    Update application settings and configuration
+  </Card>
+  
+  <Card title="Delete Application" icon="trash" href="/api-reference/applications/manage#delete-application">
+    Remove an application and clean up resources
+  </Card>
+</CardGroup>
+
+### Deployment Operations
+
+<CardGroup cols={2}>
+  <Card title="Deploy Application" icon="rocket" href="/api-reference/applications/deploy#deploy-application">
+    Trigger a new deployment from source
+  </Card>
+  
+  <Card title="Redeploy Application" icon="rotate" href="/api-reference/applications/deploy#redeploy-application">
+    Rebuild and redeploy the current version
+  </Card>
+  
+  <Card title="Cancel Deployment" icon="stop" href="/api-reference/applications/deploy#cancel-deployment">
+    Cancel an in-progress deployment
+  </Card>
+</CardGroup>
+
+### Application Control
+
+<CardGroup cols={2}>
+  <Card title="Start Application" icon="play" href="/api-reference/applications/manage#start-application">
+    Start a stopped application container
+  </Card>
+  
+  <Card title="Stop Application" icon="stop" href="/api-reference/applications/manage#stop-application">
+    Stop a running application container
+  </Card>
+  
+  <Card title="Reload Application" icon="arrows-rotate" href="/api-reference/applications/manage#reload-application">
+    Reload application configuration without redeploying
+  </Card>
+</CardGroup>
+
+## Authentication
+
+All Application API endpoints require authentication using a Bearer token in the Authorization header:
+
+```bash
+Authorization: Bearer YOUR_API_TOKEN
+```
+
+## Base URL
+
+All API requests should be made to:
+
+```
+https://your-dokploy-instance.com/api
+```
+
+## Common Parameters
+
+### Application ID
+
+Most endpoints require an `applicationId` parameter to identify the specific application:
+
+```json
+{
+  "applicationId": "cm5r8k9p00001xyz"
+}
+```
+
+### Environment ID
+
+When creating applications, you must specify an `environmentId` to associate the application with a project environment:
+
+```json
+{
+  "environmentId": "cm5r8k9p00002xyz"
+}
+```
+
+## Response Format
+
+API responses return JSON objects with relevant data. Error responses follow this format:
+
+```json
+{
+  "error": {
+    "message": "Error description",
+    "code": "ERROR_CODE"
+  }
+}
+```
+
+## Rate Limiting
+
+API requests are subject to rate limiting based on your Dokploy instance configuration. Check the response headers for rate limit information.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Create Your First Application" icon="rocket" href="/api-reference/applications/create">
+    Learn how to create applications via the API
+  </Card>
+  
+  <Card title="Deploy Applications" icon="cloud" href="/api-reference/applications/deploy">
+    Trigger deployments and manage the deployment lifecycle
+  </Card>
+</CardGroup>

@@ -1,0 +1,442 @@
+---
+title: Environment Variables
+description: Manage environment-level configuration and variables for applications and services
+---
+
+Environments in Dokploy allow you to organize applications and services into logical groups (e.g., production, staging, development) with isolated configuration and environment variables.
+
+## Create Environment
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/trpc/environment.create \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "staging",
+    "description": "Staging environment for testing",
+    "projectId": "project_abc123"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/trpc/environment.create', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    name: 'staging',
+    description: 'Staging environment for testing',
+    projectId: 'project_abc123'
+  })
+});
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-dokploy-instance.com/api/trpc/environment.create',
+    headers={
+        'Authorization': 'Bearer YOUR_API_TOKEN',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'name': 'staging',
+        'description': 'Staging environment for testing',
+        'projectId': 'project_abc123'
+    }
+)
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="name" type="string" required>
+  Name of the environment. Must be at least 1 character. Cannot be `production` (this name is reserved for the default environment).
+</ParamField>
+
+<ParamField body="description" type="string">
+  Optional description of the environment's purpose.
+</ParamField>
+
+<ParamField body="projectId" type="string" required>
+  ID of the project this environment belongs to.
+</ParamField>
+
+### Response
+
+<ResponseField name="environmentId" type="string">
+  Unique identifier for the created environment.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Environment name.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Environment description.
+</ResponseField>
+
+<ResponseField name="projectId" type="string">
+  Associated project ID.
+</ResponseField>
+
+<ResponseField name="env" type="string">
+  Environment variables (empty string by default).
+</ResponseField>
+
+<ResponseField name="isDefault" type="boolean">
+  Whether this is the default environment.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  ISO 8601 timestamp when the environment was created.
+</ResponseField>
+
+## Get Environment
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/trpc/environment.one?environmentId=env_xyz789" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/trpc/environment.one?environmentId=env_xyz789',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://your-dokploy-instance.com/api/trpc/environment.one',
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'},
+    params={'environmentId': 'env_xyz789'}
+)
+```
+</CodeGroup>
+
+### Query Parameters
+
+<ParamField query="environmentId" type="string" required>
+  ID of the environment to retrieve.
+</ParamField>
+
+### Response
+
+Returns the environment object with all associated applications, databases, and compose services. For member users, only services they have access to are included.
+
+<ResponseField name="environmentId" type="string">
+  Environment identifier.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Environment name.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Environment description.
+</ResponseField>
+
+<ResponseField name="env" type="string">
+  Environment variables in KEY=VALUE format (newline-separated).
+</ResponseField>
+
+<ResponseField name="project" type="object">
+  Project this environment belongs to.
+</ResponseField>
+
+<ResponseField name="applications" type="array">
+  Array of applications in this environment.
+</ResponseField>
+
+<ResponseField name="postgres" type="array">
+  Array of PostgreSQL databases in this environment.
+</ResponseField>
+
+<ResponseField name="mysql" type="array">
+  Array of MySQL databases in this environment.
+</ResponseField>
+
+<ResponseField name="mariadb" type="array">
+  Array of MariaDB databases in this environment.
+</ResponseField>
+
+<ResponseField name="mongo" type="array">
+  Array of MongoDB databases in this environment.
+</ResponseField>
+
+<ResponseField name="redis" type="array">
+  Array of Redis databases in this environment.
+</ResponseField>
+
+<ResponseField name="compose" type="array">
+  Array of compose services in this environment.
+</ResponseField>
+
+## Get Environments by Project
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/trpc/environment.byProjectId?projectId=project_abc123" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/trpc/environment.byProjectId?projectId=project_abc123',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+```
+</CodeGroup>
+
+### Query Parameters
+
+<ParamField query="projectId" type="string" required>
+  ID of the project.
+</ParamField>
+
+### Response
+
+Returns an array of environments belonging to the project. For member users, only environments they have access to are included.
+
+## Update Environment
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/trpc/environment.update \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "environmentId": "env_xyz789",
+    "name": "staging-v2",
+    "description": "Updated staging environment",
+    "env": "API_KEY=secret\nDEBUG=true"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/trpc/environment.update', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    environmentId: 'env_xyz789',
+    name: 'staging-v2',
+    description: 'Updated staging environment',
+    env: 'API_KEY=secret\nDEBUG=true'
+  })
+});
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-dokploy-instance.com/api/trpc/environment.update',
+    headers={
+        'Authorization': 'Bearer YOUR_API_TOKEN',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'environmentId': 'env_xyz789',
+        'name': 'staging-v2',
+        'description': 'Updated staging environment',
+        'env': 'API_KEY=secret\nDEBUG=true'
+    }
+)
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="environmentId" type="string" required>
+  ID of the environment to update.
+</ParamField>
+
+<ParamField body="name" type="string">
+  New name for the environment. Cannot rename the default environment.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Updated description.
+</ParamField>
+
+<ParamField body="env" type="string">
+  Environment variables in KEY=VALUE format, separated by newlines. These variables are available to all services in the environment.
+  
+  Example:
+  ```
+  DATABASE_URL=postgresql://localhost/mydb
+  API_KEY=your-api-key
+  DEBUG=false
+  ```
+</ParamField>
+
+<ParamField body="projectId" type="string">
+  Project ID (cannot be changed for existing environments).
+</ParamField>
+
+## Delete Environment
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/trpc/environment.remove \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "environmentId": "env_xyz789"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/trpc/environment.remove', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    environmentId: 'env_xyz789'
+  })
+});
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-dokploy-instance.com/api/trpc/environment.remove',
+    headers={
+        'Authorization': 'Bearer YOUR_API_TOKEN',
+        'Content-Type': 'application/json'
+    },
+    json={'environmentId': 'env_xyz789'}
+)
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="environmentId" type="string" required>
+  ID of the environment to delete.
+</ParamField>
+
+<Warning>
+  You cannot delete the default environment. All services in the environment must be deleted first.
+</Warning>
+
+## Duplicate Environment
+
+Create a copy of an existing environment with all its configuration.
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-dokploy-instance.com/api/trpc/environment.duplicate \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "environmentId": "env_xyz789",
+    "name": "staging-copy",
+    "description": "Copy of staging environment"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('https://your-dokploy-instance.com/api/trpc/environment.duplicate', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_TOKEN',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    environmentId: 'env_xyz789',
+    name: 'staging-copy',
+    description: 'Copy of staging environment'
+  })
+});
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-dokploy-instance.com/api/trpc/environment.duplicate',
+    headers={
+        'Authorization': 'Bearer YOUR_API_TOKEN',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'environmentId': 'env_xyz789',
+        'name': 'staging-copy',
+        'description': 'Copy of staging environment'
+    }
+)
+```
+</CodeGroup>
+
+### Request Body
+
+<ParamField body="environmentId" type="string" required>
+  ID of the environment to duplicate.
+</ParamField>
+
+<ParamField body="name" type="string" required>
+  Name for the new environment.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Description for the new environment.
+</ParamField>
+
+### Response
+
+Returns the newly created environment with the same configuration as the source environment.
+
+## Environment Variables Best Practices
+
+<Tip>
+  Environment variables are inherited by all services within an environment. You can also set service-specific variables that override environment-level values.
+</Tip>
+
+### Variable Format
+
+Environment variables should be in `KEY=VALUE` format, with one variable per line:
+
+```bash
+DATABASE_URL=postgresql://user:pass@localhost/db
+API_KEY=your-secret-key
+NODE_ENV=production
+PORT=3000
+```
+
+### Security
+
+- Store sensitive values like API keys and passwords in environment variables
+- Never commit environment variables to version control
+- Use different values for different environments (staging vs production)
+- Rotate secrets regularly
+
+### Variable Precedence
+
+When the same variable is defined in multiple places:
+
+1. Service-level environment variables (highest priority)
+2. Environment-level variables
+3. Default values in your application code (lowest priority)

@@ -1,0 +1,599 @@
+---
+title: Gitea Integration
+description: Connect Gitea repositories using OAuth for lightweight self-hosted Git deployments
+---
+
+Gitea integration in Dokploy uses OAuth 2.0 authentication with support for self-hosted Gitea instances.
+
+## Features
+
+- OAuth 2.0 authentication with automatic token refresh
+- Support for self-hosted Gitea instances
+- Repository and branch browsing
+- Automatic token refresh with expiry management
+- Internal URL support for same-network deployments
+- Lightweight and fast API integration
+
+## Prerequisites
+
+- A Gitea instance (self-hosted)
+- Access to the repositories you want to deploy
+- Admin access to create OAuth applications
+- Your Dokploy instance must be accessible for OAuth callbacks
+
+## Creating a Gitea OAuth Application
+
+<Steps>
+  <Step title="Navigate to Applications">
+    In your Gitea instance:
+    
+    1. Sign in to your Gitea account
+    2. Go to **Settings** → **Applications**
+    3. Scroll to "Manage OAuth2 Applications"
+    4. Click **Create a new OAuth2 Application**
+  </Step>
+
+  <Step title="Configure Application Details">
+    Fill in the OAuth application information:
+    
+    **Application Name**: Choose a descriptive name (e.g., "Dokploy Production")
+    
+    **Redirect URI**: Your Dokploy callback URL:
+    ```
+    https://your-dokploy-domain.com/api/providers/gitea/callback
+    ```
+    
+    <Warning>
+    The redirect URI must match exactly. Gitea does not allow URI patterns.
+    </Warning>
+  </Step>
+
+  <Step title="Create Application">
+    Click **Create Application** to generate the OAuth credentials.
+  </Step>
+
+  <Step title="Copy Credentials">
+    After creation, save these values:
+    
+    - **Client ID**: Used for OAuth authentication
+    - **Client Secret**: Used for token exchange
+    
+    <Warning>
+    The client secret is only shown once. Store it securely.
+    </Warning>
+  </Step>
+</Steps>
+
+## Configuring in Dokploy
+
+<Steps>
+  <Step title="Navigate to Git Providers">
+    In Dokploy dashboard:
+    
+    1. Go to **Settings** → **Git Providers**
+    2. Click **Add Git Provider**
+    3. Select **Gitea**
+  </Step>
+
+  <Step title="Enter Configuration">
+    Fill in the Gitea OAuth details:
+    
+    **Provider Name**: A friendly name (e.g., "Gitea Production")
+    
+    **Gitea URL**: Your Gitea instance URL
+    ```
+    https://gitea.yourdomain.com
+    ```
+    
+    **Gitea Internal URL** (optional): For same-network deployments
+    ```
+    http://gitea:3000
+    ```
+    
+    <Info>
+    Internal URL improves performance when Dokploy and Gitea are on the same network.
+    </Info>
+    
+    **Client ID**: The Client ID from Gitea
+    
+    **Client Secret**: The Client Secret from Gitea
+  </Step>
+
+  <Step title="Save and Authorize">
+    1. Click **Save**
+    2. You'll be redirected to your Gitea instance
+    3. Review the requested permissions
+    4. Click **Authorize Application**
+    5. You'll be redirected back to Dokploy
+  </Step>
+
+  <Step title="Test Connection">
+    After authorization:
+    
+    1. Click **Test Connection**
+    2. Verify the number of accessible repositories
+    
+    The test confirms:
+    - OAuth tokens are valid
+    - API access is working
+    - Repositories are accessible
+  </Step>
+</Steps>
+
+## OAuth Scopes
+
+Gitea OAuth applications request these scopes:
+
+- `repo` - Full repository access
+- `repo:status` - Repository commit status
+- `read:user` - Read user profile
+- `read:org` - Read organization membership
+
+These scopes allow Dokploy to:
+- List accessible repositories
+- Clone repositories
+- Read repository branches
+- Access user and organization information
+
+## Using Gitea in Applications
+
+### Deploying from Gitea
+
+<Steps>
+  <Step title="Create or Edit Application">
+    When creating/editing an application:
+    
+    1. Set **Source Type** to "Git"
+    2. Select your Gitea provider
+  </Step>
+
+  <Step title="Select Repository">
+    Choose from accessible repositories:
+    
+    - Format: `owner/repository-name`
+    - Includes personal and organization repositories
+    - Only repositories you have access to are shown
+  </Step>
+
+  <Step title="Configure Branch">
+    Select the branch to deploy from:
+    
+    - `main`
+    - `master`
+    - `develop`
+    - Any custom branch
+  </Step>
+
+  <Step title="Enable Auto Deploy (Optional)">
+    Configure automatic deployment triggers:
+    
+    **Auto Deploy**: Toggle to enable
+    
+    **Trigger Type**: Push (for commit-based deployments)
+    
+    <Info>
+    Webhook support for Gitea is planned for future releases.
+    </Info>
+  </Step>
+</Steps>
+
+### Repository Structure
+
+Gitea repositories are returned in this format:
+
+```typescript
+{
+  id: 123,
+  name: "my-app",
+  url: "username/my-app",  // Full path used for cloning
+  owner: {
+    username: "username"
+  }
+}
+```
+
+## Token Management
+
+### Automatic Token Refresh
+
+Dokploy automatically manages token lifecycle:
+
+1. **Expiry Check**: Before each operation, checks if token expires within 5 minutes
+2. **Refresh Flow**:
+   ```typescript
+   POST {giteaUrl}/login/oauth/access_token
+   {
+     grant_type: "refresh_token",
+     refresh_token: "...",
+     client_id: "...",
+     client_secret: "..."
+   }
+   ```
+3. **Update Storage**: Stores new access and refresh tokens
+4. **Continue Operation**: Uses refreshed token automatically
+
+### Token Expiration
+
+- **Default Expiry**: 1 hour (3600 seconds)
+- **Refresh Buffer**: 5 minutes before expiry
+- **Stored as Unix Timestamp**: `expiresAt` field
+- **Automatic Retry**: Falls back to existing token if refresh fails
+
+### Manual Reauthorization
+
+If automatic refresh fails:
+
+1. Go to **Settings** → **Git Providers**
+2. Click on your Gitea provider
+3. Click **Reconnect** or **Reauthorize**
+4. Complete OAuth flow again
+
+## API Integration
+
+### Repository Listing
+
+Fetches user's repositories with pagination:
+
+```bash
+GET {giteaUrl}/api/v1/user/repos?page=1&limit=50
+Authorization: token {accessToken}
+```
+
+**Pagination**:
+- 50 repositories per page (Gitea maximum)
+- Automatically fetches all pages
+- Includes personal and organization repos
+
+**Response**:
+```json
+[
+  {
+    "id": 123,
+    "name": "my-app",
+    "full_name": "username/my-app",
+    "owner": {
+      "login": "username"
+    }
+  }
+]
+```
+
+### Branch Listing
+
+Fetches branches for a repository:
+
+```bash
+GET {giteaUrl}/api/v1/repos/{owner}/{repo}/branches?page=1&limit=50
+Authorization: token {accessToken}
+```
+
+**Response**:
+```json
+[
+  {
+    "name": "main",
+    "commit": {
+      "id": "abc123..."
+    }
+  }
+]
+```
+
+### Repository Cloning
+
+Clone command using OAuth token:
+
+```bash
+git clone --branch {branch} --depth 1 \
+  https://oauth2:{accessToken}@{giteaUrl}/{owner}/{repository}.git \
+  {outputPath}
+```
+
+**Features**:
+- OAuth2 token authentication format
+- Shallow clone for faster deployments
+- Optional submodule support with `--recurse-submodules`
+
+## Internal URL Configuration
+
+### When to Use Internal URLs
+
+Use internal URLs when:
+- Dokploy and Gitea are on the same network
+- Gitea is accessible via internal hostname/IP
+- You want to reduce latency and bandwidth
+
+### Configuration Example
+
+```yaml
+Gitea URL: https://gitea.company.com       # External, for OAuth redirect
+Gitea Internal URL: http://gitea:3000       # Internal, for API and git operations
+```
+
+### What Uses Which URL
+
+**External URL** (`giteaUrl`):
+- OAuth authorization redirect
+- OAuth callback validation
+- User-facing links
+
+**Internal URL** (`giteaInternalUrl`) when set:
+- Token exchange
+- Token refresh
+- API calls (repository, branch listing)
+- Git clone operations
+
+### HTTP vs HTTPS
+
+- **External**: Should always use HTTPS for OAuth security
+- **Internal**: Can use HTTP if on trusted network
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="OAuth Authorization Fails">
+    **Symptoms**: "Invalid redirect URI" or "Application not found"
+    
+    **Solutions**:
+    1. **Check Redirect URI**: Must exactly match:
+       ```
+       https://your-dokploy-domain.com/api/providers/gitea/callback
+       ```
+    2. **Verify Gitea URL**: Ensure Gitea URL is accessible from browser
+    3. **Check Application Status**: Ensure OAuth app is not deleted
+    4. **Review State Parameter**: Clear browser cache and retry
+  </Accordion>
+
+  <Accordion title="No Repositories Listed">
+    **Symptoms**: Test connection succeeds but no repositories available
+    
+    **Solutions**:
+    1. **Check Permissions**: Verify you have access to repositories
+    2. **Create Test Repository**: Create a repo to verify API access
+    3. **Test API Manually**:
+       ```bash
+       curl -H "Authorization: token YOUR_TOKEN" \
+         https://gitea.yourdomain.com/api/v1/user/repos
+       ```
+    4. **Review Scopes**: Ensure OAuth app has repo scope
+  </Accordion>
+
+  <Accordion title="Token Refresh Errors">
+    **Symptoms**: "Failed to refresh Gitea token" in logs
+    
+    **Solutions**:
+    1. **Check Internal URL**: If set, must be accessible from Dokploy server
+    2. **Verify Client Secret**: Ensure secret is correct
+    3. **Test Token Endpoint**:
+       ```bash
+       curl -X POST https://gitea.yourdomain.com/login/oauth/access_token \
+         -d "grant_type=refresh_token&refresh_token=...&client_id=...&client_secret=..."
+       ```
+    4. **Reauthorize**: Remove and re-add provider
+  </Accordion>
+
+  <Accordion title="Clone Failures">
+    **Symptoms**: "Error: Gitea Provider not found" or "Repository configuration failed"
+    
+    **Solutions**:
+    1. **Verify Configuration**:
+       - Repository name
+       - Owner/username
+       - Branch name
+    2. **Check Token**: Use Test Connection to verify
+    3. **Test Git Access**:
+       ```bash
+       git ls-remote https://oauth2:TOKEN@gitea.yourdomain.com/owner/repo.git
+       ```
+    4. **Review Logs**: Check deployment logs for specific errors
+  </Accordion>
+
+  <Accordion title="Connection Timeout">
+    **Symptoms**: Requests to Gitea timeout or hang
+    
+    **Solutions**:
+    1. **Check Network**: Ensure Dokploy can reach Gitea
+    2. **Verify Firewall**: Check firewall rules allow connection
+    3. **Test Connectivity**:
+       ```bash
+       curl -I https://gitea.yourdomain.com
+       ```
+    4. **Use Internal URL**: If on same network, configure internal URL
+  </Accordion>
+</AccordionGroup>
+
+## Security Best Practices
+
+### 1. OAuth Application Security
+
+<Warning>
+Follow these practices to secure your Gitea integration:
+</Warning>
+
+- **Store Client Secret Securely**: Never commit to version control
+- **Rotate Credentials**: Periodically regenerate client secret
+- **Limit Scope**: Request only necessary OAuth scopes
+- **Monitor Access**: Review authorized applications regularly
+
+### 2. Network Security
+
+- **Use HTTPS**: Always use HTTPS for external Gitea URL
+- **Internal Network**: Isolate internal URL to trusted network
+- **Firewall Rules**: Restrict access to Gitea instance
+- **Regular Updates**: Keep Gitea updated to latest version
+
+### 3. Token Protection
+
+- **Encrypted Storage**: Tokens encrypted in Dokploy database
+- **No Logging**: Tokens never logged or displayed
+- **Automatic Expiry**: Tokens automatically refreshed
+- **Revocation**: Removing provider invalidates tokens
+
+### 4. Access Control
+
+- **Repository Permissions**: Only accessible repos are shown
+- **User-Level OAuth**: Each Dokploy user has separate OAuth tokens
+- **Organization Access**: Review organization membership
+
+## Advanced Configuration
+
+### Multiple Gitea Providers
+
+Configure multiple providers for:
+
+**Different Instances**:
+```yaml
+Provider 1:
+  Name: Gitea Production
+  URL: https://gitea.company.com
+
+Provider 2:
+  Name: Gitea Staging
+  URL: https://gitea-staging.company.com
+```
+
+**Different Users**:
+```yaml
+Provider 1:
+  Name: Personal Gitea
+  OAuth User: john@example.com
+
+Provider 2:
+  Name: Team Gitea
+  OAuth User: team@example.com
+```
+
+Each provider maintains:
+- Separate OAuth tokens
+- Independent repository access
+- Isolated configuration
+
+### Submodule Support
+
+Enable submodules in your application:
+
+1. Toggle **Enable Submodules** in application settings
+2. Ensure submodule repositories are accessible with same token
+3. Submodules use the same OAuth token for authentication
+
+**Clone command with submodules**:
+```bash
+git clone --branch main --depth 1 --recurse-submodules \
+  https://oauth2:TOKEN@gitea.yourdomain.com/owner/repo.git
+```
+
+### Watch Paths for Monorepos
+
+For selective deployments in monorepos:
+
+```json
+{
+  "watchPaths": [
+    "apps/api/**",
+    "packages/shared/**",
+    "package.json"
+  ]
+}
+```
+
+<Info>
+Watch paths currently work with manual deployments. Webhook support coming soon.
+</Info>
+
+## API Reference
+
+### Authentication Header
+
+All API requests use token authentication:
+
+```bash
+Authorization: token {accessToken}
+```
+
+### Endpoints Used
+
+**User Repositories**:
+```bash
+GET /api/v1/user/repos
+```
+
+**Repository Branches**:
+```bash
+GET /api/v1/repos/{owner}/{repo}/branches
+```
+
+**OAuth Token Exchange**:
+```bash
+POST /login/oauth/access_token
+```
+
+### Rate Limiting
+
+Gitea has configurable rate limits. Default:
+
+- Authenticated requests: 5000 per hour
+- Unauthenticated: 60 per hour
+
+Dokploy uses authenticated requests, well within limits.
+
+## Comparison with Other Providers
+
+| Feature | Gitea | GitHub | GitLab |
+|---------|-------|--------|--------|
+| Self-Hosted | ✅ Yes | ❌ No | ✅ Yes |
+| OAuth 2.0 | ✅ Yes | ✅ App | ✅ Yes |
+| Auto Refresh | ✅ Yes | ✅ Yes | ✅ Yes |
+| Webhooks | 🔜 Soon | ✅ Yes | 🔜 Soon |
+| Internal URL | ✅ Yes | ❌ N/A | ✅ Yes |
+| Lightweight | ✅ Yes | ❌ N/A | ❌ No |
+
+## Performance Optimization
+
+### 1. Use Internal URLs
+
+When on same network:
+- Reduces latency by 50-200ms
+- Avoids external network routing
+- Faster token operations
+
+### 2. Connection Pooling
+
+Dokploy reuses connections for:
+- Multiple API calls
+- Token refresh operations
+- Repository browsing
+
+### 3. Pagination Efficiency
+
+- Fetches 50 repos per page (maximum)
+- Parallel page fetching
+- Stops when all pages retrieved
+
+## Future Enhancements
+
+<Info>
+Planned features for Gitea integration:
+</Info>
+
+- **Webhooks**: Automatic deployment on push events
+- **Organization Filtering**: Filter repositories by organization
+- **Deploy Keys**: Support for deploy key authentication
+- **Tag Deployments**: Deploy on tag creation
+- **Pull Request Previews**: Preview deployments for pull requests
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Deploy an Application" icon="rocket" href="/deployment/applications">
+    Create your first deployment from Gitea
+  </Card>
+  <Card title="GitHub Integration" icon="github" href="/integrations/git-providers/github">
+    Compare with GitHub integration
+  </Card>
+  <Card title="GitLab Integration" icon="gitlab" href="/integrations/git-providers/gitlab">
+    Compare with GitLab integration
+  </Card>
+  <Card title="Git Providers Overview" icon="git" href="/integrations/git-providers/overview">
+    Compare all Git provider options
+  </Card>
+</CardGroup>

@@ -1,0 +1,687 @@
+---
+title: 'Scheduled Tasks'
+description: 'Automate recurring tasks with cron-based job scheduling'
+---
+
+## Overview
+
+Dokploy's scheduling feature enables you to run automated tasks on applications, compose services, and servers using cron expressions. Perfect for backups, cleanups, health checks, and periodic maintenance.
+
+## Understanding Schedules
+
+Schedules in Dokploy consist of:
+
+- **Cron Expression**: When the task runs
+- **Command/Script**: What gets executed
+- **Target**: Where it runs (application, compose, server)
+- **Shell Type**: bash or sh
+- **Timezone**: Execution timezone
+- **Status**: Enabled or disabled
+
+<Note>
+  Schedules are managed by a job scheduler that respects timezones and handles failures gracefully.
+</Note>
+
+## Schedule Types
+
+<CardGroup cols={4}>
+  <Card title="Application" icon="app">
+    Run commands inside application containers.
+  </Card>
+  <Card title="Compose" icon="layer-group">
+    Execute tasks in compose services.
+  </Card>
+  <Card title="Server" icon="server">
+    Run commands directly on remote servers.
+  </Card>
+  <Card title="Dokploy Server" icon="docker">
+    Execute tasks on the Dokploy host.
+  </Card>
+</CardGroup>
+
+## Creating Schedules
+
+<Steps>
+  <Step title="Navigate to target">
+    Open the application, compose service, or server where you want to schedule a task.
+  </Step>
+  
+  <Step title="Access schedules">
+    Click on the **Schedules** tab.
+  </Step>
+  
+  <Step title="Add schedule">
+    Click **Add Schedule** and configure:
+    
+    - **Name**: Descriptive name for the task
+    - **Cron Expression**: When to run (e.g., `0 2 * * *` for 2 AM daily)
+    - **Command**: Command to execute
+    - **Shell Type**: bash or sh
+    - **Timezone**: Execution timezone (e.g., `America/New_York`)
+    - **Enabled**: Toggle to activate
+  </Step>
+  
+  <Step title="Test manually">
+    Click **Run Now** to test the schedule before saving.
+  </Step>
+</Steps>
+
+## Cron Expressions
+
+Cron expressions define when tasks run using 5 or 6 fields:
+
+```
+┌───────────── minute (0 - 59)
+│ ┌───────────── hour (0 - 23)
+│ │ ┌───────────── day of month (1 - 31)
+│ │ │ ┌───────────── month (1 - 12)
+│ │ │ │ ┌───────────── day of week (0 - 6) (Sunday=0)
+│ │ │ │ │
+* * * * *
+```
+
+### Common Patterns
+
+<Tabs>
+  <Tab title="Every Minute">
+    ```
+    * * * * *
+    ```
+    
+    Runs every minute. Use for testing only.
+  </Tab>
+  
+  <Tab title="Every Hour">
+    ```
+    0 * * * *
+    ```
+    
+    Runs at the start of every hour.
+  </Tab>
+  
+  <Tab title="Daily">
+    ```
+    0 2 * * *
+    ```
+    
+    Runs daily at 2:00 AM.
+    
+    ```
+    30 14 * * *
+    ```
+    
+    Runs daily at 2:30 PM.
+  </Tab>
+  
+  <Tab title="Weekly">
+    ```
+    0 3 * * 0
+    ```
+    
+    Runs every Sunday at 3:00 AM.
+    
+    ```
+    0 9 * * 1
+    ```
+    
+    Runs every Monday at 9:00 AM.
+  </Tab>
+  
+  <Tab title="Monthly">
+    ```
+    0 1 1 * *
+    ```
+    
+    Runs on the 1st of every month at 1:00 AM.
+    
+    ```
+    0 0 15 * *
+    ```
+    
+    Runs on the 15th of every month at midnight.
+  </Tab>
+  
+  <Tab title="Complex">
+    ```
+    */15 * * * *
+    ```
+    
+    Every 15 minutes.
+    
+    ```
+    0 */6 * * *
+    ```
+    
+    Every 6 hours.
+    
+    ```
+    0 9-17 * * 1-5
+    ```
+    
+    Every hour from 9 AM to 5 PM, Monday through Friday.
+  </Tab>
+</Tabs>
+
+### Special Characters
+
+| Character | Meaning | Example |
+|-----------|---------|----------|
+| `*` | Any value | `* * * * *` (every minute) |
+| `,` | Value list | `0 1,13 * * *` (1 AM and 1 PM) |
+| `-` | Range | `0 9-17 * * *` (9 AM to 5 PM) |
+| `/` | Step values | `*/10 * * * *` (every 10 minutes) |
+
+<Warning>
+  Cron expressions are evaluated in the configured timezone, not UTC. Ensure timezone matches your expectations.
+</Warning>
+
+## Schedule Configuration
+
+<Tabs>
+  <Tab title="Application Schedule">
+    Run commands inside application containers:
+    
+    ```typescript
+    {
+      name: "Database Backup",
+      scheduleType: "application",
+      applicationId: "app-123",
+      cronExpression: "0 2 * * *",
+      command: "npm run backup",
+      shellType: "bash",
+      timezone: "America/New_York",
+      enabled: true
+    }
+    ```
+    
+    **Use cases**:
+    - Database backups
+    - Cache clearing
+    - Report generation
+    - Health checks
+  </Tab>
+  
+  <Tab title="Compose Schedule">
+    Execute tasks in specific compose services:
+    
+    ```typescript
+    {
+      name: "Cleanup Old Logs",
+      scheduleType: "compose",
+      composeId: "compose-456",
+      serviceName: "app",
+      cronExpression: "0 0 * * 0",
+      command: "find /var/log -mtime +30 -delete",
+      shellType: "sh",
+      timezone: "UTC",
+      enabled: true
+    }
+    ```
+    
+    **Service Name**: Required to target specific service in compose stack
+  </Tab>
+  
+  <Tab title="Server Schedule">
+    Run commands on remote servers:
+    
+    ```typescript
+    {
+      name: "System Update",
+      scheduleType: "server",
+      serverId: "server-789",
+      cronExpression: "0 3 * * 0",
+      command: "apt update && apt upgrade -y",
+      shellType: "bash",
+      timezone: "Europe/London",
+      enabled: true
+    }
+    ```
+    
+    **Use cases**:
+    - System updates
+    - Log rotation
+    - Disk cleanup
+    - Monitoring scripts
+  </Tab>
+  
+  <Tab title="Dokploy Server">
+    Execute on the Dokploy host:
+    
+    ```typescript
+    {
+      name: "Docker Cleanup",
+      scheduleType: "dokploy-server",
+      userId: "user-abc",
+      cronExpression: "0 4 * * *",
+      command: "docker system prune -af --volumes",
+      shellType: "bash",
+      timezone: "UTC",
+      enabled: true
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Shell Types
+
+Dokploy supports two shell interpreters:
+
+<Tabs>
+  <Tab title="bash">
+    **Bash** (Bourne Again Shell)
+    
+    ```typescript
+    {
+      shellType: "bash",
+      command: "echo 'Hello from bash'"
+    }
+    ```
+    
+    **Features**:
+    - Advanced scripting
+    - Arrays and functions
+    - Command substitution: `$(command)`
+    - Process substitution: `<(command)`
+    
+    **Use when**: Running complex scripts or modern Linux distributions
+  </Tab>
+  
+  <Tab title="sh">
+    **sh** (POSIX Shell)
+    
+    ```typescript
+    {
+      shellType: "sh",
+      command: "echo 'Hello from sh'"
+    }
+    ```
+    
+    **Features**:
+    - POSIX compliant
+    - Available on all systems
+    - Lightweight
+    
+    **Use when**: Maximum compatibility or Alpine Linux containers
+  </Tab>
+</Tabs>
+
+## Using Scripts
+
+For complex tasks, use the script field instead of a single command:
+
+```typescript
+{
+  name: "Multi-Step Backup",
+  cronExpression: "0 2 * * *",
+  script: `
+#!/bin/bash
+set -e
+
+# Variables
+BACKUP_DIR="/backups/$(date +%Y-%m-%d)"
+DATABASE="myapp"
+
+# Create backup directory
+mkdir -p "$BACKUP_DIR"
+
+# Dump database
+pg_dump -U postgres "$DATABASE" > "$BACKUP_DIR/db.sql"
+
+# Compress backup
+gzip "$BACKUP_DIR/db.sql"
+
+# Upload to S3
+aws s3 cp "$BACKUP_DIR/db.sql.gz" "s3://backups/$(date +%Y/%m/%d)/"
+
+# Clean old backups (keep 7 days)
+find /backups -type f -mtime +7 -delete
+
+echo "Backup completed successfully"
+`,
+  shellType: "bash",
+  enabled: true
+}
+```
+
+<Note>
+  Scripts have access to all environment variables configured for the service.
+</Note>
+
+## Timezone Configuration
+
+Schedules respect the configured timezone:
+
+```typescript
+// Run at 2 AM Eastern Time
+{
+  cronExpression: "0 2 * * *",
+  timezone: "America/New_York"
+}
+
+// Run at 2 AM GMT
+{
+  cronExpression: "0 2 * * *",
+  timezone: "Europe/London"
+}
+
+// Run at 2 AM Tokyo time
+{
+  cronExpression: "0 2 * * *",
+  timezone: "Asia/Tokyo"
+}
+```
+
+### Common Timezones
+
+| Region | Timezone String |
+|--------|------------------|
+| US Eastern | `America/New_York` |
+| US Pacific | `America/Los_Angeles` |
+| UK | `Europe/London` |
+| Central Europe | `Europe/Paris` |
+| India | `Asia/Kolkata` |
+| Japan | `Asia/Tokyo` |
+| Australia | `Australia/Sydney` |
+| UTC | `UTC` |
+
+<Warning>
+  Use IANA timezone names (e.g., `America/New_York`), not abbreviations (e.g., `EST`).
+</Warning>
+
+## Manual Execution
+
+Test schedules without waiting for cron:
+
+<Steps>
+  <Step title="Navigate to schedule">
+    Open the schedule details page.
+  </Step>
+  
+  <Step title="Click Run Now">
+    Executes the schedule immediately, ignoring the cron expression.
+  </Step>
+  
+  <Step title="View output">
+    Check the deployment logs for command output and errors.
+  </Step>
+</Steps>
+
+```typescript
+// API: Run schedule manually
+POST /api/trpc/schedule.runManually
+{
+  scheduleId: "schedule-123"
+}
+```
+
+## Viewing Execution History
+
+Schedule executions are logged as deployments:
+
+```typescript
+// List schedule executions
+POST /api/trpc/schedule.list
+{
+  id: "app-123",
+  scheduleType: "application"
+}
+
+// Returns schedules with deployment history
+{
+  scheduleId: "schedule-456",
+  name: "Daily Backup",
+  cronExpression: "0 2 * * *",
+  enabled: true,
+  deployments: [
+    {
+      deploymentId: "deploy-789",
+      createdAt: "2026-02-28T02:00:00Z",
+      status: "success"
+    },
+    {
+      deploymentId: "deploy-788",
+      createdAt: "2026-02-27T02:00:00Z",
+      status: "success"
+    }
+  ]
+}
+```
+
+## Common Use Cases
+
+<AccordionGroup>
+  <Accordion title="Database Backups">
+    ```typescript
+    {
+      name: "PostgreSQL Backup",
+      cronExpression: "0 1 * * *", // 1 AM daily
+      script: `
+pg_dump -U postgres mydb > /backups/db-$(date +%Y%m%d).sql
+gzip /backups/db-$(date +%Y%m%d).sql
+find /backups -name "*.sql.gz" -mtime +7 -delete
+`,
+      shellType: "bash"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Cache Warming">
+    ```typescript
+    {
+      name: "Warm Cache",
+      cronExpression: "*/30 * * * *", // Every 30 minutes
+      command: "curl http://localhost:3000/api/warm-cache",
+      shellType: "sh"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Log Rotation">
+    ```typescript
+    {
+      name: "Rotate Logs",
+      cronExpression: "0 0 * * *", // Midnight daily
+      script: `
+find /var/log/app -name "*.log" -size +100M -exec gzip {} \;
+find /var/log/app -name "*.log.gz" -mtime +30 -delete
+`,
+      shellType: "bash"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Health Checks">
+    ```typescript
+    {
+      name: "Health Check",
+      cronExpression: "*/5 * * * *", // Every 5 minutes
+      command: "curl -f http://localhost:3000/health || exit 1",
+      shellType: "sh"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Report Generation">
+    ```typescript
+    {
+      name: "Weekly Report",
+      cronExpression: "0 9 * * 1", // Monday 9 AM
+      command: "npm run generate-report && npm run email-report",
+      shellType: "bash"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Cleanup Tasks">
+    ```typescript
+    {
+      name: "Docker Cleanup",
+      cronExpression: "0 3 * * 0", // Sunday 3 AM
+      script: `
+docker system prune -f
+docker volume prune -f
+docker image prune -a -f --filter "until=168h"
+`,
+      shellType: "bash"
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Absolute Paths" icon="route">
+    Always use full paths in scripts:
+    
+    ```bash
+    # Good
+    /usr/bin/node /app/script.js
+    
+    # Bad
+    node script.js
+    ```
+  </Card>
+  
+  <Card title="Handle Errors" icon="triangle-exclamation">
+    Exit with non-zero on failure:
+    
+    ```bash
+    set -e  # Exit on error
+    command || { echo "Failed"; exit 1; }
+    ```
+  </Card>
+  
+  <Card title="Log Everything" icon="file-lines">
+    Capture output for debugging:
+    
+    ```bash
+    script.sh >> /var/log/schedule.log 2>&1
+    ```
+  </Card>
+  
+  <Card title="Avoid Overlaps" icon="clock">
+    Ensure schedules complete before next run:
+    
+    ```bash
+    # Use flock for mutual exclusion
+    flock -n /tmp/backup.lock backup.sh
+    ```
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Schedule Not Running">
+    **Check**:
+    1. Schedule is enabled
+    2. Cron expression is valid
+    3. Timezone is correct
+    4. Service is running
+    
+    **Test**:
+    ```bash
+    # Validate cron expression
+    # Use online cron calculators
+    
+    # Run manually to verify command works
+    ```
+  </Accordion>
+  
+  <Accordion title="Command Fails in Schedule">
+    **Common causes**:
+    - Missing environment variables
+    - Different user/permissions
+    - PATH not set correctly
+    
+    **Solution**:
+    ```bash
+    # Add explicit PATH
+    export PATH=/usr/local/bin:/usr/bin:/bin
+    
+    # Source environment
+    source /app/.env
+    
+    # Run command
+    /usr/bin/node /app/script.js
+    ```
+  </Accordion>
+  
+  <Accordion title="Missed Executions">
+    **Possible causes**:
+    - Server was down
+    - Container was restarting
+    - Cron overlap
+    
+    **Prevention**:
+    - Add monitoring/alerting
+    - Use idempotent scripts
+    - Implement catch-up logic
+  </Accordion>
+  
+  <Accordion title="Timezone Issues">
+    **Symptoms**: Running at wrong time
+    
+    **Verify**:
+    ```bash
+    # Check container timezone
+    docker exec <container> date
+    
+    # Check system timezone
+    timedatectl
+    ```
+    
+    **Fix**: Update schedule timezone setting
+  </Accordion>
+</AccordionGroup>
+
+## API Reference
+
+Manage schedules programmatically:
+
+```typescript
+// Create schedule
+POST /api/trpc/schedule.create
+{
+  name: "Daily Backup",
+  cronExpression: "0 2 * * *",
+  command: "npm run backup",
+  shellType: "bash",
+  timezone: "America/New_York",
+  scheduleType: "application",
+  applicationId: "app-123",
+  enabled: true
+}
+
+// Update schedule
+POST /api/trpc/schedule.update
+{
+  scheduleId: "schedule-456",
+  cronExpression: "0 3 * * *",
+  enabled: false
+}
+
+// Delete schedule
+POST /api/trpc/schedule.delete
+{
+  scheduleId: "schedule-456"
+}
+
+// List schedules
+POST /api/trpc/schedule.list
+{
+  id: "app-123",
+  scheduleType: "application"
+}
+
+// Run manually
+POST /api/trpc/schedule.runManually
+{
+  scheduleId: "schedule-456"
+}
+```
+
+<Note>
+  Schedule changes take effect immediately. No restart required.
+</Note>

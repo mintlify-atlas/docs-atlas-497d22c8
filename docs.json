@@ -1,122 +1,171 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Dokploy",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#2563eb",
+    "light": "#3b82f6",
+    "dark": "#1e40af"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/dokploy/dokploy"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/dokploy/dokploy"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Getting Started",
             "pages": [
-              "index",
+              "introduction",
+              "installation",
               "quickstart",
-              "development"
+              "core-concepts"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Deployment",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "deployment/applications",
+              "deployment/docker-compose",
+              "deployment/preview-deployments",
+              "deployment/rollbacks",
+              "deployment/environment-variables"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Databases",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "databases/overview",
+              "databases/postgresql",
+              "databases/mysql",
+              "databases/mariadb",
+              "databases/mongodb",
+              "databases/redis",
+              "databases/backups"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Infrastructure",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "infrastructure/docker-management",
+              "infrastructure/multi-server",
+              "infrastructure/docker-swarm",
+              "infrastructure/traefik",
+              "infrastructure/monitoring"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/domains-ssl",
+              "advanced/redirects",
+              "advanced/templates",
+              "advanced/volumes-mounts",
+              "advanced/notifications",
+              "advanced/scheduling"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Integrations",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Git Providers",
             "pages": [
-              "api-reference/introduction"
+              "integrations/git-providers/overview",
+              "integrations/git-providers/github",
+              "integrations/git-providers/gitlab",
+              "integrations/git-providers/gitea",
+              "integrations/git-providers/bitbucket"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Notifications",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "integrations/notifications/overview",
+              "integrations/notifications/slack",
+              "integrations/notifications/discord",
+              "integrations/notifications/telegram",
+              "integrations/notifications/email"
+            ]
+          },
+          {
+            "group": "Authentication",
+            "pages": [
+              "integrations/authentication/sso",
+              "integrations/authentication/2fa"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/introduction",
+              "api-reference/authentication"
+            ]
+          },
+          {
+            "group": "Applications",
+            "pages": [
+              "api-reference/applications/overview",
+              "api-reference/applications/create",
+              "api-reference/applications/deploy",
+              "api-reference/applications/manage"
+            ]
+          },
+          {
+            "group": "Databases",
+            "pages": [
+              "api-reference/databases/postgresql",
+              "api-reference/databases/mysql",
+              "api-reference/databases/mongodb",
+              "api-reference/databases/redis",
+              "api-reference/databases/mariadb"
+            ]
+          },
+          {
+            "group": "Projects & Deployments",
+            "pages": [
+              "api-reference/projects/overview",
+              "api-reference/deployments/overview",
+              "api-reference/deployments/preview"
+            ]
+          },
+          {
+            "group": "Infrastructure",
+            "pages": [
+              "api-reference/infrastructure/docker",
+              "api-reference/infrastructure/servers",
+              "api-reference/infrastructure/swarm",
+              "api-reference/infrastructure/certificates"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "api-reference/configuration/domains",
+              "api-reference/configuration/environment",
+              "api-reference/configuration/redirects",
+              "api-reference/configuration/volumes"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

@@ -1,80 +1,341 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Deploy your first application on Dokploy in under 10 minutes
 ---
 
-## Get started in three steps
+This guide walks you through deploying your first application on Dokploy. We'll create a project, deploy a Node.js application from GitHub, configure a domain, and see it live.
 
-Get your documentation site running locally and make your first customization.
+<Info>
+  **Prerequisites**: You should have Dokploy [installed](/installation) and accessible at your server's IP address.
+</Info>
 
-### Step 1: Set up your local environment
+## Create Your First Project
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+Projects are the top-level organizational unit in Dokploy. Each project contains environments that hold your applications and databases.
+
+<Steps>
+  <Step title="Access Dokploy Dashboard">
+    Navigate to your Dokploy instance:
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    ```
+    http://your-server-ip:3000
+    ```
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+    Log in with the admin credentials you created during setup.
+  </Step>
+  
+  <Step title="Create a New Project">
+    From the dashboard:
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    1. Click **"Projects"** in the sidebar
+    2. Click **"Create Project"**
+    3. Enter a project name (e.g., "My First Project")
+    4. Optionally add a description
+    5. Click **"Create"**
+    
+    Your project is created with a default "Production" environment.
+  </Step>
+</Steps>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+## Deploy an Application
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+Let's deploy a simple Node.js application from a GitHub repository.
 
-### Step 3: Go live
+<Steps>
+  <Step title="Create an Application">
+    1. Click on your newly created project
+    2. Select the **"Production"** environment  
+    3. Click **"Create Service"** → **"Application"**
+    4. Enter an application name (e.g., "demo-app")
+    5. Click **"Create"**
+  </Step>
+  
+  <Step title="Connect to GitHub">
+    If this is your first time connecting a Git provider:
+    
+    1. Go to the **"Source"** tab
+    2. Select **"GitHub"** as the source type
+    3. Click **"Connect GitHub"**
+    4. Authorize Dokploy to access your repositories
+    5. Select a repository to deploy
+    
+    <Info>
+      Dokploy also supports GitLab, Bitbucket, Gitea, and custom Git repositories via SSH.
+    </Info>
+    
+    For this quickstart, you can use this demo repository:
+    ```
+    Repository: vercel/next.js
+    Owner: vercel
+    Branch: canary
+    Build Path: /examples/hello-world
+    ```
+  </Step>
+  
+  <Step title="Configure Build Settings">
+    Navigate to the **"Build"** tab:
+    
+    1. Select **Build Type**: Choose **"Nixpacks"** for automatic detection
+    2. Nixpacks will automatically detect your Node.js application
+    3. Leave other settings at defaults
+    
+    <Note>
+      **Nixpacks** automatically detects your language and configures the build. For custom builds, use **"Dockerfile"** mode.
+    </Note>
+    
+    Build type options:
+    - **Nixpacks** - Zero-config automatic builds (recommended for starters)
+    - **Dockerfile** - Use your own Dockerfile
+    - **Heroku Buildpacks** - Heroku-compatible builds
+    - **Paketo Buildpacks** - Cloud Native Buildpacks
+    - **Static** - Serve static HTML/CSS/JS files
+  </Step>
+  
+  <Step title="Set Environment Variables">
+    If your app needs environment variables:
+    
+    1. Go to the **"Environment"** tab
+    2. Click **"Add Variable"**
+    3. Enter key-value pairs (e.g., `NODE_ENV=production`)
+    4. Click **"Save"**
+    
+    Variables are automatically injected into your application at runtime.
+  </Step>
+  
+  <Step title="Deploy">
+    Ready to deploy:
+    
+    1. Click the **"Deploy"** button in the top right
+    2. Add an optional deployment title (e.g., "Initial deployment")
+    3. Click **"Confirm"**
+    
+    Dokploy will:
+    - Clone your repository
+    - Build your application using the selected build type
+    - Create a Docker container
+    - Deploy it to Docker Swarm
+    
+    Watch the build logs in real-time. Initial builds typically take 2-5 minutes.
+  </Step>
+</Steps>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+## View Build Logs
 
-## Next steps
+Monitor your deployment progress:
 
-Now that you have your docs running, explore these key features:
+1. The **"Deployments"** tab shows all deployment history
+2. Click on the active deployment to see real-time logs
+3. Watch as your application is built and deployed
+
+Successful deployment output:
+
+```bash
+✓ Cloning repository...
+✓ Installing dependencies...
+✓ Building application...
+✓ Creating Docker image...
+✓ Deploying to swarm...
+✓ Deployment successful!
+```
+
+## Configure a Domain
+
+Make your application accessible via a domain or subdomain.
+
+<Steps>
+  <Step title="Add a Domain">
+    1. Navigate to the **"Domains"** tab
+    2. Click **"Add Domain"**
+    3. Enter your domain (e.g., `app.yourdomain.com`)
+    4. Set the **Port** (default is `3000` for Node.js apps)
+    5. Enable **"HTTPS"** for automatic SSL certificates
+    6. Click **"Save"**
+  </Step>
+  
+  <Step title="Configure DNS">
+    Point your domain to your server:
+    
+    Create an A record in your DNS provider:
+    ```
+    Type: A
+    Name: app (or @ for root domain)  
+    Value: your-server-ip
+    TTL: 3600
+    ```
+    
+    DNS propagation can take 5 minutes to 48 hours.
+  </Step>
+  
+  <Step title="SSL Certificate">
+    Dokploy automatically obtains SSL certificates via Let's Encrypt:
+    
+    - Certificates are issued within 1-2 minutes
+    - Auto-renewal is configured
+    - HTTPS is enforced automatically
+    
+    <Warning>
+      Ensure ports 80 and 443 are open in your firewall for Let's Encrypt validation.
+    </Warning>
+  </Step>
+</Steps>
+
+## Access Your Application
+
+Once DNS propagates and SSL is configured:
+
+```
+https://app.yourdomain.com
+```
+
+Your application is now live!
+
+<Info>
+  **No domain?** Dokploy provides a temporary domain using `traefik.me` for testing. Check the **"Domains"** tab for the auto-generated URL.
+</Info>
+
+## Monitor Your Application
+
+Dokploy provides real-time monitoring:
+
+1. Navigate to the **"Monitoring"** tab
+2. View metrics:
+   - CPU usage
+   - Memory consumption  
+   - Network I/O
+   - Storage usage
+
+3. Check application logs in the **"Logs"** tab
+
+## Deploy a Database
+
+Most applications need a database. Let's add PostgreSQL:
+
+<Steps>
+  <Step title="Create Database">
+    1. Go back to your environment
+    2. Click **"Create Service"** → **"PostgreSQL"**
+    3. Enter a name (e.g., "demo-db")
+    4. Configure:
+       - Database Name: `myapp`
+       - Database User: `myappuser`  
+       - Database Password: (auto-generated or custom)
+       - Docker Image: `postgres:18` (default)
+    5. Click **"Create"**
+  </Step>
+  
+  <Step title="Deploy Database">
+    1. Click **"Deploy"** on the database service
+    2. Wait for deployment to complete (usually under 1 minute)
+    3. Your PostgreSQL instance is now running
+  </Step>
+  
+  <Step title="Connect Your App">
+    Add database connection details to your application:
+    
+    1. Go back to your application
+    2. Navigate to **"Environment"** tab
+    3. Add these variables:
+    
+    ```bash
+    DATABASE_URL=postgresql://myappuser:your-password@demo-db:5432/myapp
+    ```
+    
+    <Note>
+      Services in the same environment can communicate using their service name as the hostname. Here, `demo-db` is the hostname.
+    </Note>
+    
+    4. **Redeploy** your application to apply the new variables
+  </Step>
+</Steps>
+
+## Supported Databases
+
+Dokploy supports multiple database engines:
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="PostgreSQL" icon="database">
+    Popular open-source relational database
+  </Card>
+  
+  <Card title="MySQL" icon="database">
+    Widely used relational database management system
+  </Card>
+  
+  <Card title="MongoDB" icon="database">
+    Document-oriented NoSQL database
+  </Card>
+  
+  <Card title="Redis" icon="database">
+    In-memory data structure store for caching
+  </Card>
+  
+  <Card title="MariaDB" icon="database">
+    MySQL fork with enhanced features
+  </Card>
 </CardGroup>
 
+## Enable Automatic Deployments
+
+Deploy automatically when you push to your repository:
+
+<Steps>
+  <Step title="Enable Auto Deploy">
+    1. Go to your application's **"Source"** tab
+    2. Toggle **"Auto Deploy"** to ON
+    3. Click **"Save"**
+  </Step>
+  
+  <Step title="Configure Webhook">
+    Dokploy automatically configures a webhook in your GitHub repository. Every push to the configured branch will trigger a deployment.
+    
+    <Info>
+      You can view webhook delivery history in your GitHub repository settings under **"Webhooks"**.
+    </Info>
+  </Step>
+</Steps>
+
+Now every git push to your branch automatically deploys your application!
+
+## Next Steps
+
+You've successfully deployed your first application. Here's what to explore next:
+
+<CardGroup cols={2}>
+  <Card title="Core Concepts" icon="book" href="/core-concepts">
+    Deep dive into projects, environments, and service architecture
+  </Card>
+  
+  <Card title="Docker Compose" icon="docker" href="/deployment/docker-compose">
+    Deploy multi-container applications with Docker Compose
+  </Card>
+  
+  <Card title="Backups" icon="clock" href="/databases/backups">
+    Configure automated database backups
+  </Card>
+  
+  <Card title="Templates" icon="sparkles" href="/advanced/templates">
+    Deploy popular open-source applications with one click
+  </Card>
+</CardGroup>
+
+## Useful Commands
+
+Manage your application via CLI:
+
+```bash
+# View running services
+docker service ls
+
+# View application logs
+docker service logs <service-name>
+
+# Scale your application
+docker service scale <service-name>=3
+
+# Inspect service details
+docker service inspect <service-name>
+```
+
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  Service names in Dokploy follow the pattern: `{app-name}-{environment}`. For example, if your app is named `demo-app` in the production environment, the service name is `demo-app-production`.
 </Note>

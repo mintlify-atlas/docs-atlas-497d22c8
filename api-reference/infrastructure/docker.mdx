@@ -1,0 +1,322 @@
+---
+title: Docker Management
+description: API endpoints for managing Docker containers and retrieving container information in Dokploy
+---
+
+The Docker API provides endpoints to manage and inspect Docker containers across your infrastructure.
+
+## Get Containers
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/docker.getContainers?serverId=server_123" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/docker.getContainers?serverId=server_123',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const containers = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://your-dokploy-instance.com/api/docker.getContainers',
+    params={'serverId': 'server_123'},
+    headers={'Authorization': 'Bearer YOUR_API_KEY'}
+)
+containers = response.json()
+```
+</CodeGroup>
+
+Retrieve all Docker containers running on a server.
+
+### Query Parameters
+
+<ParamField query="serverId" type="string" optional>
+  The ID of the server to retrieve containers from. If not provided, returns containers from the local server.
+</ParamField>
+
+### Response
+
+Returns an array of container objects with detailed information about each container.
+
+---
+
+## Restart Container
+
+<CodeGroup>
+```bash cURL
+curl -X POST "https://your-dokploy-instance.com/api/docker.restartContainer" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "containerId": "my-app-container"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/docker.restartContainer',
+  {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      containerId: 'my-app-container'
+    })
+  }
+);
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-dokploy-instance.com/api/docker.restartContainer',
+    headers={'Authorization': 'Bearer YOUR_API_KEY'},
+    json={'containerId': 'my-app-container'}
+)
+```
+</CodeGroup>
+
+Restart a specific Docker container.
+
+### Body Parameters
+
+<ParamField body="containerId" type="string" required>
+  The ID or name of the container to restart. Must match the pattern `^[a-zA-Z0-9.\-_]+$`.
+</ParamField>
+
+---
+
+## Get Container Configuration
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/docker.getConfig?containerId=my-app&serverId=server_123" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/docker.getConfig?containerId=my-app&serverId=server_123',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const config = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://your-dokploy-instance.com/api/docker.getConfig',
+    params={'containerId': 'my-app', 'serverId': 'server_123'},
+    headers={'Authorization': 'Bearer YOUR_API_KEY'}
+)
+config = response.json()
+```
+</CodeGroup>
+
+Retrieve the configuration details of a specific container.
+
+### Query Parameters
+
+<ParamField query="containerId" type="string" required>
+  The ID or name of the container. Must match the pattern `^[a-zA-Z0-9.\-_]+$`.
+</ParamField>
+
+<ParamField query="serverId" type="string" optional>
+  The ID of the server where the container is running.
+</ParamField>
+
+### Response
+
+Returns the complete Docker container configuration including environment variables, volumes, networks, and resource limits.
+
+---
+
+## Get Containers by App Name Match
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/docker.getContainersByAppNameMatch?appName=myapp&appType=stack" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/docker.getContainersByAppNameMatch?appName=myapp&appType=stack',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const containers = await response.json();
+```
+</CodeGroup>
+
+Find containers that match a specific application name pattern.
+
+### Query Parameters
+
+<ParamField query="appName" type="string" required>
+  The application name to search for. Must match the pattern `^[a-zA-Z0-9.\-_]+$`.
+</ParamField>
+
+<ParamField query="appType" type="string" optional>
+  Type of application to filter by.
+  
+  <Expandable title="options">
+    - `stack` - Docker Stack applications
+    - `docker-compose` - Docker Compose applications
+  </Expandable>
+</ParamField>
+
+<ParamField query="serverId" type="string" optional>
+  The ID of the server to search on.
+</ParamField>
+
+---
+
+## Get Containers by App Label
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/docker.getContainersByAppLabel?appName=myapp&type=standalone" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/docker.getContainersByAppLabel?appName=myapp&type=standalone',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const containers = await response.json();
+```
+</CodeGroup>
+
+Retrieve containers filtered by application label and deployment type.
+
+### Query Parameters
+
+<ParamField query="appName" type="string" required>
+  The application name label to search for. Must match the pattern `^[a-zA-Z0-9.\-_]+$`.
+</ParamField>
+
+<ParamField query="type" type="string" required>
+  Deployment type to filter by.
+  
+  <Expandable title="options">
+    - `standalone` - Standalone container deployments
+    - `swarm` - Docker Swarm service deployments
+  </Expandable>
+</ParamField>
+
+<ParamField query="serverId" type="string" optional>
+  The ID of the server to query.
+</ParamField>
+
+---
+
+## Get Stack Containers by App Name
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/docker.getStackContainersByAppName?appName=mystack" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/docker.getStackContainersByAppName?appName=mystack',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const containers = await response.json();
+```
+</CodeGroup>
+
+Get all containers belonging to a Docker Stack application.
+
+### Query Parameters
+
+<ParamField query="appName" type="string" required>
+  The stack application name. Must match the pattern `^[a-zA-Z0-9.\-_]+$`.
+</ParamField>
+
+<ParamField query="serverId" type="string" optional>
+  The ID of the server where the stack is deployed.
+</ParamField>
+
+---
+
+## Get Service Containers by App Name
+
+<CodeGroup>
+```bash cURL
+curl -X GET "https://your-dokploy-instance.com/api/docker.getServiceContainersByAppName?appName=myservice" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://your-dokploy-instance.com/api/docker.getServiceContainersByAppName?appName=myservice',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+const containers = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://your-dokploy-instance.com/api/docker.getServiceContainersByAppName',
+    params={'appName': 'myservice'},
+    headers={'Authorization': 'Bearer YOUR_API_KEY'}
+)
+containers = response.json()
+```
+</CodeGroup>
+
+Retrieve all containers associated with a specific Docker service.
+
+### Query Parameters
+
+<ParamField query="appName" type="string" required>
+  The service application name. Must match the pattern `^[a-zA-Z0-9.\-_]+$`.
+</ParamField>
+
+<ParamField query="serverId" type="string" optional>
+  The ID of the server where the service is running.
+</ParamField>
+
+### Response
+
+Returns an array of containers that are part of the specified service, including their current status and configuration.
